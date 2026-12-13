@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Conditional-write spike</title>
+  <style>
+    body { font: 15px/1.5 system-ui, sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; }
+    label { display: block; margin-top: 1rem; font-weight: 600; }
+    input { width: 100%; font: 13px ui-monospace, monospace; padding: .4rem; box-sizing: border-box; }
+    button { margin: 1rem .5rem 0 0; padding: .4rem 1rem; font: inherit; }
+    pre { background: #f4f4f4; padding: 1rem; white-space: pre-wrap; word-break: break-word; }
+    small { color: #555; font-weight: normal; }
+  </style>
+</head>
+<body>
+  <h1>Conditional-write spike</h1>
+  <p>Checks <code>user-storage-spec.md</code> §12, question 1, from a browser. Each run creates one test file
+    (<code>ptrl-spike-…</code> in Drive, <code>ptrl-spike/</code> in OneDrive and Dropbox), writes to it about 60 times
+    and moves it to the trash. Tokens stay in this page's memory only; reloading forgets them.</p>
+
+  <label for="drive">Google Drive access token <small>(OAuth Playground, scope drive.file)</small></label>
+  <input id="drive" type="password" autocomplete="off">
+  <label for="onedrive">OneDrive access token <small>(Graph Explorer, Files.ReadWrite)</small></label>
+  <input id="onedrive" type="password" autocomplete="off">
+  <label for="dropbox">Dropbox access token <small>(App Console, generated token)</small></label>
+  <input id="dropbox" type="password" autocomplete="off">
+
+  <button id="run" type="button">Run the providers with a token</button>
+
+  <h2>Summary</h2>
+  <pre id="summary">Not run yet.</pre>
+  <h2>Log</h2>
+  <pre id="log"></pre>
+
+  <script type="module">
+    import { googleDrive, oneDrive, dropbox } from './providers.js';
+    import { runAll } from './tests.js';
+
+    const $ = (id) => document.getElementById(id);
+    const log = (line) => { $('log').textContent += `${line}\n`; };
+
+    $('run').addEventListener('click', async () => {
+      $('run').disabled = true;
+      $('log').textContent = '';
+      $('summary').textContent = 'Running…';
+      const factories = { drive: googleDrive, onedrive: oneDrive, dropbox };
+      const summary = [];
+      for (const [key, make] of Object.entries(factories)) {
+        const token = $(key).value.trim();
+        if (!token) continue;
+        const provider = make(token);
+        try {
+          const checks = await runAll(provider, log);
+          const failed = checks.filter((c) => !c.pass);
+          summary.push(`${provider.name}: ${checks.length - failed.length}/${checks.length} passed${failed.length ? `; failed: ${failed.map((c) => c.name).join('; ')}` : ''}`);
+        } catch (error) {
+          log(`ERROR ${provider.name}: ${error.message}`);
+          summary.push(`${provider.name}: could not run (${error.message})`);
+        }
+      }
+      $('summary').textContent = summary.join('\n') || 'No token entered.';
+      $('run').disabled = false;
+    });
+  </script>
+</body>
+</html>

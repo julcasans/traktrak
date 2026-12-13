@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "spike/index.html"
+        ],
+        "createdAt": "2026-12-13T22:59:10.948Z",
+        "reason": "Claude: throwaway test harness for the conditional-write spike, not product UI"
+      }
+    ]
+  }
+}

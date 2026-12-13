@@ -1,0 +1,20 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "spike",
+      "runtimeExecutable": "/usr/bin/python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8770",
+        "--bind",
+        "127.0.0.1",
+        "-d",
+        "/Volumes/Crucial X9/Developer/web-works/pages-to-read-later/spike"
+      ],
+      "port": 8770,
+      "url": "http://127.0.0.1:8770"
+    }
+  ]
+}
