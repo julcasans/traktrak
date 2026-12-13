@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Help · Pages to Read Later</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="fonts.css">
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="add.css">
+</head>
+<body>
+<main>
+  <p><a href="./">Back to the reading list</a></p>
+  <h1>Help</h1>
+  <ul>
+    <li><a href="#daily">Everyday use</a></li>
+    <li><a href="#elsewhere">Another browser or computer</a></li>
+    <li><a href="#code">Update the code</a></li>
+  </ul>
+
+  <h2 id="daily">1. Everyday use</h2>
+  <p>Saving and reading go straight to GitHub. You never need to pull for this.</p>
+  <h3>Save</h3>
+  <ul>
+    <li><strong>One page:</strong> click the extension icon, right-click and choose <em>Save to reading list</em> (this also works on a link), or use the <a href="bookmarklet.html">bookmarklet</a>.</li>
+    <li><strong>A tab group:</strong> click a tab in the group, open the extension and choose <em>Save this group</em>. The group name becomes the category.</li>
+    <li><strong>All tabs:</strong> choose <em>Save all tabs</em>. Tabs without a named group go to Inbox.</li>
+  </ul>
+  <p>Group saves skip pages already in your list. After saving, you choose whether to close the tabs.</p>
+  <h3>Read and tidy up</h3>
+  <ul>
+    <li>Pick a category to see its links, or choose <em>Tags</em> to see every tag and select one or more. Show links that have any of them, or all of them. Search covers every category; tags narrow what you see.</li>
+    <li><strong>Archive</strong> what you have read. Choose <em>Undo</em>, or press ⌘Z (Ctrl+Z on Windows and Linux) to step back one change at a time. You can also unarchive it later. Undo lasts until you reload the page.</li>
+    <li><strong>Delete</strong> removes a link from the list. Only the git history keeps it.</li>
+    <li><strong>Manage</strong> renames and merges categories and tags. It tells you what will change before you confirm, and you can undo it.</li>
+  </ul>
+
+  <h2 id="elsewhere">2. Another browser or computer</h2>
+  <p>Your list is the same everywhere. Each browser, and each browser profile, needs its own copy of your token.</p>
+  <h3>Any browser (Safari, Firefox, Chrome)</h3>
+  <ol>
+    <li>Open this site.</li>
+    <li>In <strong>Settings</strong> on the reading list, paste your token, choose <em>Test connection</em>, then <em>Save settings</em>.</li>
+    <li>Install the <a href="bookmarklet.html">bookmarklet</a> to save pages.</li>
+  </ol>
+  <p>This works the same on this computer or another one. If a browser asks for the token again, paste it again.</p>
+  <h3>The Chrome extension on another computer</h3>
+  <p>Only needed to save tab groups or all tabs. You need git and access to your private repository.</p>
+  <ol>
+    <li>Clone it:
+      <pre><code>git clone https://github.com/julcasans/pages-to-read-later.git</code></pre></li>
+    <li>Open <code>chrome://extensions</code>, turn on <em>Developer mode</em>, choose <em>Load unpacked</em> and select the <code>extension</code> folder.</li>
+    <li>Open the extension, paste your token under <em>Settings</em> and save.</li>
+  </ol>
+  <p>Keep the folder where it is: Chrome loads the extension from it.</p>
+  <h3>About the token</h3>
+  <ul>
+    <li>GitHub shows a token only once. Keep it in a password manager, or <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">create another</a> for the new computer: only this repository, with <em>Contents: Read and write</em>.</li>
+    <li>When a token expires, create a new one and paste it in each place.</li>
+    <li>Don't save your token on a shared computer. If a computer is lost, revoke its token on GitHub.</li>
+  </ul>
+
+  <h2 id="code">3. Update the code</h2>
+  <p>Run these in the project folder.</p>
+  <ol>
+    <li>Get the latest code and saved links before editing:
+      <pre><code>git pull --rebase</code></pre></li>
+    <li>Make your changes. Don't edit <code>data/links.json</code> by hand.</li>
+    <li>If you changed <code>core.js</code>, <code>store.js</code>, <code>ui.js</code> or <code>base.css</code> in <code>docs</code>, copy them to the extension:
+      <pre><code>scripts/sync-shared.sh</code></pre></li>
+    <li>Run the tests (needs Node.js):
+      <pre><code>node --test tests/*.test.mjs</code></pre></li>
+    <li>Stage your changes, including any new files:
+      <pre><code>git add -A</code></pre></li>
+    <li>Check what will be committed:
+      <pre><code>git status</code></pre></li>
+    <li>Commit:
+      <pre><code>git commit -m "Describe your change"</code></pre></li>
+    <li>Pull again, in case you saved links while editing:
+      <pre><code>git pull --rebase</code></pre></li>
+    <li>Push:
+      <pre><code>git push</code></pre></li>
+  </ol>
+  <p>The site updates a few minutes after the push; reload the page. If the extension changed, click its reload icon in <code>chrome://extensions</code>. On other computers with the extension, pull first, then reload it.</p>
+</main>
+</body>
+</html>

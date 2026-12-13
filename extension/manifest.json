@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Pages to Read Later",
+  "version": "1.0.0",
+  "description": "Save tabs and tab groups to your own reading list on GitHub.",
+  "permissions": ["tabs", "tabGroups", "contextMenus", "storage"],
+  "host_permissions": ["https://api.github.com/*"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "Save to reading list", "default_popup": "popup.html" }
+}

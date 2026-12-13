@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src data:; connect-src https://api.github.com; base-uri 'none'; form-action 'self'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Pages to Read Later</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="fonts.css">
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="index.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>Pages to Read Later</h1>
+    <nav aria-label="Main">
+      <a href="#" id="nav-main">Reading list</a>
+      <a href="#archive" id="nav-archive">Archive</a>
+      <a href="bookmarklet.html">Bookmarklet</a>
+      <a href="help.html">Help</a>
+      <button type="button" id="open-manage">Manage</button>
+      <button type="button" id="open-settings">Settings</button>
+    </nav>
+  </header>
+  <main>
+    <search class="filters">
+      <input type="search" id="query" placeholder="Search title, URL, note, tags" aria-label="Search">
+      <nav id="by" class="by" aria-label="Browse by" hidden>
+        <a id="by-category" href="#">Categories</a>
+        <a id="by-tag" href="#t=">Tags</a>
+      </nav>
+      <select id="category-filter" aria-label="Category" hidden></select>
+    </search>
+    <div id="tagtools" class="tagtools" hidden>
+      <nav class="by" aria-label="Show links that have">
+        <a id="match-any" href="#t=">Any selected tag</a>
+        <a id="match-all" href="#t=&amp;all">All selected tags</a>
+      </nav>
+      <a id="clear-tags" href="#t=" hidden>Clear selection</a>
+    </div>
+    <div id="tagbar" class="tagbar" role="group" aria-label="Filter by tag"></div>
+    <p id="status" class="status" role="status"></p>
+    <div id="browse" class="browse">
+      <nav id="rail" class="rail" aria-label="Categories" hidden>
+        <button type="button" id="skip" class="skip">Skip to links</button>
+        <ul id="rail-list"></ul>
+      </nav>
+      <div class="content">
+        <div class="results">
+          <p id="summary" role="status"></p>
+          <button type="button" id="clear-search" hidden>Clear search</button>
+        </div>
+        <div id="list" tabindex="-1"></div>
+      </div>
+    </div>
+  </main>
+</div>
+  <div id="toast" class="toast">
+    <p id="toast-text" class="status" role="status"></p>
+    <button type="button" id="toast-undo" aria-keyshortcuts="Meta+Z Control+Z" hidden>Undo</button>
+    <button type="button" id="toast-close" hidden>Dismiss</button>
+  </div>
+  <dialog id="edit" aria-labelledby="edit-title">
+    <h1 id="edit-title">Edit link</h1>
+    <div class="body"></div>
+  </dialog>
+  <dialog id="manage" aria-labelledby="manage-title">
+    <h1 id="manage-title">Categories and tags</h1>
+    <div class="body"></div>
+    <form method="dialog" class="dialog-close"><button>Close</button></form>
+  </dialog>
+  <dialog id="settings" aria-labelledby="settings-title">
+    <h1 id="settings-title">Settings</h1>
+    <div class="body"></div>
+    <form method="dialog" class="dialog-close"><button>Close</button></form>
+  </dialog>
+  <dialog id="confirm" aria-labelledby="confirm-title">
+    <h1 id="confirm-title">Delete this link?</h1>
+    <p id="confirm-text"></p>
+    <form method="dialog" class="actions">
+      <button value="cancel" autofocus>Cancel</button>
+      <button value="delete" class="danger">Delete permanently</button>
+    </form>
+  </dialog>
+</body>
+</html>

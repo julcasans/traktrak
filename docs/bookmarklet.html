@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src data:; connect-src https://api.github.com; base-uri 'none'; form-action 'self'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Install the bookmarklet</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="fonts.css">
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="add.css">
+  <script type="module" src="bookmarklet.js"></script>
+</head>
+<body>
+<main>
+  <h1>Install the bookmarklet</h1>
+  <p>Drag this button to your bookmarks bar:</p>
+  <p><a id="bookmarklet">Read later</a></p>
+  <p>On any page, click it to open the save form in a small window.</p>
+  <ul>
+    <li><strong>Chrome / Firefox:</strong> show the bookmarks bar (⇧⌘B), then drag the button onto it.</li>
+    <li><strong>Safari:</strong> show the Favorites bar (⇧⌘B), then drag the button onto it. If dragging fails, bookmark any page, edit that bookmark, and paste the code below as its address.</li>
+  </ul>
+  <label for="code">Bookmarklet code</label>
+  <textarea id="code" rows="5" readonly></textarea>
+  <p>If nothing opens, allow pop-ups for that site. A few sites block bookmarklets entirely.</p>
+  <p><a href="./">Back to the reading list</a></p>
+</main>
+</body>
+</html>
