@@ -2,9 +2,9 @@ import {
   INBOX, allTags, matches, normalizeUrl, updateLink, setArchived, deleteLink,
   createCategory, renameCategory, mergeCategory, deleteCategory, renameTag,
 } from './core.js';
-import { createStore } from './store.js';
-import { h, field, options, sortedCategories, categoryPicker, tagInput, status, say, mountSettings } from './ui.js';
-import { readSettings, writeSettings } from './settings.js';
+import { connectedStore } from './store.js';
+import { onConnectionChange } from './auth.js';
+import { h, field, options, sortedCategories, categoryPicker, tagInput, status, say, mountSettings, connectChoices } from './ui.js';
 import { morphCategory, morphList } from './motion.js';
 import { snapshot, diffTaxonomy, revertTaxonomy, revertArchive } from './undo.js';
 import { parseRoute, routeHash, pickCategory, countByCategory, narrowingTags, displayTitle, categoryHue, countByTag, tagHue, matchesTags } from './view.js';
@@ -31,21 +31,28 @@ const isSearching = () => Boolean(filters.query.trim() || filters.tags.length);
 const isByTag = () => !isSearching() && parseRoute(location.hash).tags !== undefined;
 const dialogBody = (id) => $(id).querySelector('.body');
 
+function showConnect(text = 'Connect your storage to see your list.') {
+  data = null;
+  render();
+  say($('status'), text);
+  $('list').replaceChildren(h('div', { className: 'recover' }, connectChoices({ onConnected: reload })));
+}
+
 async function reload() {
-  const settings = readSettings();
-  if (!settings.token) {
-    data = null;
-    render();
-    say($('status'), 'Add your GitHub access token in Settings to see your list.');
-    $('list').replaceChildren(h('div', { className: 'recover' },
-      h('button', { type: 'button', className: 'primary', onclick: openSettings }, 'Open Settings')));
+  const store = connectedStore();
+  if (!store) {
+    showConnect();
     return;
   }
   if (!data) say($('status'), 'Loading…');
   try {
-    ({ data } = await createStore(settings).load());
+    ({ data } = await store.load());
     say($('status'), '');
   } catch (error) {
+    if (error.name === 'NotConnectedError') {
+      showConnect(error.message);
+      return;
+    }
     data = null;
     say($('status'), error.message, true);
   }
@@ -86,7 +93,9 @@ function change(message, mutate, { output, done = 'Saved.', offer, onSaved, onFa
   const result = saving.then(async () => {
     report('Saving…', { wait: true });
     try {
-      ({ data } = await createStore(readSettings()).commit((fresh) => {
+      const store = connectedStore();
+      if (!store) throw new Error('Not connected. Connect your storage in Settings.');
+      ({ data } = await store.commit((fresh) => {
         const value = mutate(fresh);
         return { message: typeof message === 'function' ? message(value) : message };
       }));
@@ -717,9 +726,8 @@ function renderManage(output = status(), undoEntry = null) {
 
 async function openSettings() {
   await mountSettings(dialogBody('settings'), {
-    load: async () => readSettings(),
-    save: async (settings) => writeSettings(settings),
-    onSaved: () => { $('settings').close(); data = null; reload(); },
+    store: connectedStore(),
+    onChange: () => { $('settings').close(); data = null; reload(); },
   });
   if (!$('settings').open) $('settings').showModal();
 }
@@ -761,6 +769,8 @@ window.addEventListener('hashchange', () => {
   if (location.hash === '#settings') openSettings();
   showView();
 });
+// Connected or disconnected in another tab.
+onConnectionChange(() => { data = null; reload(); });
 // Pick up links saved from the popup or another browser.
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && !unsaved && !document.querySelector('dialog[open]')) reload();

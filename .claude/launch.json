@@ -15,6 +15,16 @@
       ],
       "port": 8770,
       "url": "http://127.0.0.1:8770"
+    },
+    {
+      "name": "dev",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "scripts/dev.mjs",
+        "8788"
+      ],
+      "port": 8788,
+      "url": "http://localhost:8788"
     }
   ]
 }

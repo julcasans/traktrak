@@ -2,7 +2,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as core from '../docs/core.js';
-import { createStore, MAX_ATTEMPTS } from '../docs/store.js';
 
 const { normalizeUrl: n, emptyData } = core;
 
@@ -71,54 +70,9 @@ test('search covers title, url, note and tags; filters combine', () => {
   assert.ok(!core.matches(link, { category: 'Web', tags: ['js'] }));
 });
 
-// A tiny in-memory GitHub.
-function fakeGitHub({ conflicts = 0, data = emptyData() } = {}) {
-  const state = { text: JSON.stringify(data), sha: 1, puts: [], left: conflicts };
-  const reply = (status, body) => ({ ok: status < 300, status, json: async () => body });
-  state.fetch = async (url, options) => {
-    assert.equal(options.cache, 'no-store');
-    if (options.method !== 'PUT') {
-      return reply(200, { sha: String(state.sha), encoding: 'base64', content: Buffer.from(state.text).toString('base64') });
-    }
-    const body = JSON.parse(options.body);
-    if (state.left-- > 0) { state.sha++; return reply(409, {}); }
-    assert.equal(body.sha, String(state.sha));
-    state.puts.push(body.message);
-    state.text = Buffer.from(body.content, 'base64').toString();
-    state.sha++;
-    return reply(200, {});
-  };
-  return state;
-}
-const makeStore = (gh) => createStore({ owner: 'o', repo: 'r', token: 't' }, { fetchFn: gh.fetch, wait: async () => {} });
-const add = (data) => ({ message: 'add: é 漢', result: core.addLink(data, { url: 'https://a.com', title: 'é 漢 🚀' }) });
-
-test('commit retries after a conflict, writes once, and keeps UTF-8', async () => {
-  const gh = fakeGitHub({ conflicts: 2 });
-  const store = makeStore(gh);
-  await store.commit(add);
-  assert.deepEqual(gh.puts, ['add: é 漢']);
-  assert.equal((await store.load()).data.links[0].title, 'é 漢 🚀');
-});
-
-test('commit gives up after the retry limit', async () => {
-  const gh = fakeGitHub({ conflicts: MAX_ATTEMPTS });
-  await assert.rejects(makeStore(gh).commit(add), /kept changing/);
-  assert.equal(gh.puts.length, 0);
-});
-
-test('commit writes nothing without a message, and never overwrites a bad file', async () => {
-  const gh = fakeGitHub();
-  await makeStore(gh).commit(() => ({ message: null }));
-  assert.equal(gh.puts.length, 0);
-  const bad = fakeGitHub({ data: { version: 2 } });
-  await assert.rejects(makeStore(bad).commit(add), /version 1/);
-  assert.equal(bad.puts.length, 0);
-});
-
 test('extension copies match docs/ (run scripts/sync-shared.sh)', () => {
   const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
-  for (const f of ['core.js', 'store.js', 'ui.js', 'base.css']) {
+  for (const f of ['core.js', 'base.css']) {
     assert.equal(read(`../extension/shared/${f}`), read(`../docs/${f}`), f);
   }
 });

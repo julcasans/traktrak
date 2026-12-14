@@ -184,7 +184,7 @@ A stateless function at `/auth/*` on the same origin. It exists only because Goo
 |---|---|---|
 | Google | OAuth client (web application) in Google Cloud; brand verification: verified domain, home page, privacy policy. `drive.file` is non-sensitive: no security assessment | Free |
 | Microsoft | App registration in Entra ID for personal and work accounts; publisher verification (verified domain, free Microsoft Partner Network ID) so work-account users see a verified publisher | Free |
-| Dropbox | App with app-folder access; apply for production status (development apps are limited to 500 users) | Free |
+| Dropbox | App with app-folder access; apply for production status (development apps are limited to 500 users). Step by step in `dropbox-spec.md` | Free |
 
 ---
 
@@ -296,8 +296,8 @@ Running costs: domain (about €1 a month), Cloudflare free tier, free provider 
 ## 15. Order of work
 
 1. ~~**Spike**~~ (done 2026-12-14, results in §12): read, conditional write and conflict on each provider from a test page on the app's origin, with real tokens; settle open question 1. Also overwrite a change on purpose (a write with conditional checks turned off) and check that the write log repairs it.
-2. **Broker and Dropbox adapter:** the full path on the provider with the simplest API; the existing UI running on it.
-3. **OneDrive and Google Drive adapters**, connection panel, import from the GitHub file.
+2. **Broker and Dropbox adapter** (code done 2026-12-14; not yet run against a real Dropbox app): the full path on the provider with the simplest API; the existing UI running on it. `functions/auth/[[path]].js`, `docs/auth.js`, the Dropbox adapter in `docs/store.js`, the connection panel, and `scripts/dev.mjs` to run page and broker locally. Commits already add their ID to `writes`; the outbox and the check after writing are left for step 3, since Dropbox documents its conditional write.
+3. **OneDrive and Google Drive adapters**, the outbox and check after writing (§3.2.1, with the serializable changes of §14), Export and Import in the connection panel, import from the GitHub file.
 4. **Extension rework** (§7) and Chrome Web Store listing.
 5. **Launch:** domain, privacy policy, Google brand verification, Dropbox production status, Microsoft publisher verification, donations link.
 6. **Paid features**, once chosen.

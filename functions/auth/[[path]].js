@@ -1,0 +1,279 @@
+// Token broker (user-storage-spec.md §4.3), a Cloudflare Pages Function on the app's origin.
+// It only completes and renews OAuth sign-ins. It stores nothing: the refresh token lives in an
+// encrypted HttpOnly cookie, so page scripts only ever see short-lived access tokens.
+//
+//   GET  /auth/:provider/start      → the provider's consent page (code flow, PKCE, state)
+//   GET  /auth/:provider/callback   → exchanges the code, sets the cookie, tells the page
+//   POST /auth/:provider/token      → a fresh access token from the cookie
+//   POST /auth/:provider/revoke     → revokes at the provider and clears the cookie
+//
+// Environment: COOKIE_KEY (32 random bytes, base64), and per provider its client ID and secret.
+
+// Read by the page too (docs/auth.js, docs/settings.js).
+const CONNECTION_KEY = 'traktrak.connection';
+const CHANNEL = 'traktrak-auth';
+
+const PROVIDERS = {
+  dropbox: {
+    name: 'Dropbox',
+    authorize: 'https://www.dropbox.com/oauth2/authorize',
+    token: 'https://api.dropboxapi.com/oauth2/token',
+    clientId: (env) => env.DROPBOX_APP_KEY,
+    clientSecret: (env) => env.DROPBOX_APP_SECRET,
+    authorizeParams: { token_access_type: 'offline' },
+    // Revoking the access token also revokes the refresh token it came from.
+    revoke: (fetchFn, { access }) => fetchFn('https://api.dropboxapi.com/2/auth/token/revoke', {
+      method: 'POST', headers: { Authorization: `Bearer ${access}` },
+    }),
+  },
+};
+
+const PENDING_COOKIE = 'tt_pending';
+const PENDING_SECONDS = 600;
+const TOKEN_COOKIE = (provider) => `tt_${provider}`;
+const TOKEN_SECONDS = 400 * 24 * 3600; // the longest lifetime browsers accept; renewed on every use
+
+// --- encoding and crypto ------------------------------------------------------------------
+
+const toBase64Url = (bytes) => {
+  let binary = '';
+  for (const b of bytes) binary += String.fromCharCode(b);
+  return btoa(binary).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+};
+const fromBase64Url = (text) => Uint8Array.from(
+  atob(text.replaceAll('-', '+').replaceAll('_', '/')), (c) => c.charCodeAt(0),
+);
+const randomText = (bytes) => toBase64Url(crypto.getRandomValues(new Uint8Array(bytes)));
+const sha256 = async (text) => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
+
+const keys = new Map();
+function cookieKey(env) {
+  const raw = env.COOKIE_KEY;
+  if (!raw) throw new Error('COOKIE_KEY is not set');
+  if (!keys.has(raw)) {
+    const bytes = Uint8Array.from(atob(raw), (c) => c.charCodeAt(0));
+    if (bytes.length !== 32) throw new Error('COOKIE_KEY must be 32 bytes, base64');
+    keys.set(raw, crypto.subtle.importKey('raw', bytes, 'AES-GCM', false, ['encrypt', 'decrypt']));
+  }
+  return keys.get(raw);
+}
+
+// `purpose` is bound to the ciphertext, so one cookie cannot be replayed as another.
+async function seal(env, purpose, value) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const additionalData = new TextEncoder().encode(purpose);
+  const plain = new TextEncoder().encode(JSON.stringify(value));
+  const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData }, await cookieKey(env), plain));
+  return toBase64Url(new Uint8Array([...iv, ...sealed]));
+}
+
+async function unseal(env, purpose, text) {
+  if (!text) return null;
+  try {
+    const bytes = fromBase64Url(text);
+    const additionalData = new TextEncoder().encode(purpose);
+    const plain = await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: bytes.slice(0, 12), additionalData }, await cookieKey(env), bytes.slice(12),
+    );
+    return JSON.parse(new TextDecoder().decode(plain));
+  } catch {
+    return null; // tampered, from another key, or not ours
+  }
+}
+
+// --- HTTP helpers -------------------------------------------------------------------------
+
+const readCookie = (request, name) => {
+  for (const part of (request.headers.get('Cookie') ?? '').split(';')) {
+    const [key, ...rest] = part.trim().split('=');
+    if (key === name) return rest.join('=');
+  }
+  return null;
+};
+const setCookie = (name, value, seconds) => `${name}=${value}; Max-Age=${seconds}; Path=/auth; HttpOnly; Secure; SameSite=Lax`;
+const clearCookie = (name) => setCookie(name, '', 0);
+
+function respond(status, body, { cookies = [], headers = {} } = {}) {
+  const out = new Headers({ 'Cache-Control': 'no-store', ...headers });
+  for (const cookie of cookies) out.append('Set-Cookie', cookie);
+  if (body !== null && typeof body === 'object') {
+    out.set('Content-Type', 'application/json');
+    return new Response(JSON.stringify(body), { status, headers: out });
+  }
+  return new Response(body, { status, headers: out });
+}
+
+const escapeHtml = (text) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+// The page the provider sends the popup back to. It records the connection for this browser,
+// tells the page that opened it, and closes. Without a popup it goes back to where it started.
+function callbackPage(result, cookies) {
+  const nonce = randomText(16);
+  const message = result.ok
+    ? `Connected to ${result.name}. You can close this window.`
+    : `${result.error} You can close this window and try again.`;
+  const data = JSON.stringify({ ...result, key: CONNECTION_KEY, channel: CHANNEL }).replaceAll('<', '\\u003c');
+  const html = `<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer"><title>TrakTrak</title></head>
+<body>
+<p>${escapeHtml(message)}</p>
+<p><a href="${escapeHtml(result.back)}">Back to TrakTrak</a></p>
+<script type="application/json" id="result">${data}</script>
+<script nonce="${nonce}">
+const r = JSON.parse(document.getElementById('result').textContent);
+if (r.ok) localStorage.setItem(r.key, JSON.stringify({ provider: r.provider, at: Date.now() }));
+if (r.mode === 'page') {
+  if (r.ok) location.replace(r.back);
+} else {
+  new BroadcastChannel(r.channel).postMessage({ provider: r.provider, ok: r.ok, error: r.error });
+  window.close();
+}
+</script>
+</body>
+</html>`;
+  return respond(200, html, {
+    cookies,
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Content-Security-Policy': `default-src 'none'; script-src 'nonce-${nonce}'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
+    },
+  });
+}
+
+// Only same-origin paths, so the broker cannot be used to redirect elsewhere.
+const safeReturn = (path) => (typeof path === 'string' && /^\/(?![/\\])/.test(path) ? path : '/');
+
+async function tokenRequest(fetchFn, config, env, fields) {
+  let response;
+  try {
+    response = await fetchFn(config.token, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ ...fields, client_id: config.clientId(env), client_secret: config.clientSecret(env) }),
+    });
+  } catch {
+    return { unreachable: true };
+  }
+  const body = await response.json().catch(() => ({}));
+  return { status: response.status, ok: response.ok, body };
+}
+
+// --- endpoints ----------------------------------------------------------------------------
+
+async function start(request, env, provider, config) {
+  const url = new URL(request.url);
+  const verifier = randomText(32);
+  const state = randomText(16);
+  const pending = await seal(env, PENDING_COOKIE, {
+    provider,
+    state,
+    verifier,
+    mode: url.searchParams.get('mode') === 'page' ? 'page' : 'popup',
+    back: safeReturn(url.searchParams.get('return')),
+  });
+  const target = new URL(config.authorize);
+  target.search = new URLSearchParams({
+    response_type: 'code',
+    client_id: config.clientId(env),
+    redirect_uri: `${url.origin}/auth/${provider}/callback`,
+    state,
+    code_challenge: toBase64Url(await sha256(verifier)),
+    code_challenge_method: 'S256',
+    ...config.authorizeParams,
+  });
+  return respond(302, null, {
+    cookies: [setCookie(PENDING_COOKIE, pending, PENDING_SECONDS)],
+    headers: { Location: target.href },
+  });
+}
+
+async function callback(request, env, provider, config, fetchFn) {
+  const url = new URL(request.url);
+  const pending = await unseal(env, PENDING_COOKIE, readCookie(request, PENDING_COOKIE));
+  const cookies = [clearCookie(PENDING_COOKIE)];
+  const result = { provider, name: config.name, mode: pending?.mode ?? 'popup', back: pending?.back ?? '/' };
+  const fail = (error) => callbackPage({ ...result, ok: false, error }, cookies);
+
+  if (!pending || pending.provider !== provider || pending.state !== url.searchParams.get('state')) {
+    return fail('The sign-in could not be completed (it expired or was started elsewhere).');
+  }
+  if (url.searchParams.get('error')) {
+    return fail(url.searchParams.get('error') === 'access_denied'
+      ? `Access to ${config.name} was not allowed.`
+      : `${config.name} did not complete the sign-in.`);
+  }
+  const exchange = await tokenRequest(fetchFn, config, env, {
+    grant_type: 'authorization_code',
+    code: url.searchParams.get('code') ?? '',
+    redirect_uri: `${url.origin}/auth/${provider}/callback`,
+    code_verifier: pending.verifier,
+  });
+  if (!exchange.ok || !exchange.body.refresh_token) {
+    return fail(exchange.unreachable ? `${config.name} could not be reached.` : `${config.name} did not complete the sign-in.`);
+  }
+  cookies.push(setCookie(TOKEN_COOKIE(provider), await seal(env, provider, { refresh: exchange.body.refresh_token }), TOKEN_SECONDS));
+  return callbackPage({ ...result, ok: true }, cookies);
+}
+
+// Shared by token and revoke: a fresh access token, and the cookie to send back.
+async function refresh(request, env, provider, config, fetchFn) {
+  const saved = await unseal(env, provider, readCookie(request, TOKEN_COOKIE(provider)));
+  if (!saved?.refresh) return { status: 401, error: 'not_connected' };
+  const renewed = await tokenRequest(fetchFn, config, env, { grant_type: 'refresh_token', refresh_token: saved.refresh });
+  if (renewed.unreachable) return { status: 502, error: 'provider_unreachable' };
+  if (renewed.status === 400 || renewed.status === 401) return { status: 401, error: 'not_connected', clear: true };
+  if (!renewed.ok || !renewed.body.access_token) return { status: 502, error: 'provider_error' };
+  const refreshToken = renewed.body.refresh_token ?? saved.refresh; // some providers rotate it
+  return {
+    status: 200,
+    access: renewed.body.access_token,
+    expiresIn: Number(renewed.body.expires_in) || 3600,
+    cookie: setCookie(TOKEN_COOKIE(provider), await seal(env, provider, { refresh: refreshToken }), TOKEN_SECONDS),
+  };
+}
+
+async function token(request, env, provider, config, fetchFn) {
+  const r = await refresh(request, env, provider, config, fetchFn);
+  if (r.status !== 200) {
+    return respond(r.status, { error: r.error }, { cookies: r.clear ? [clearCookie(TOKEN_COOKIE(provider))] : [] });
+  }
+  return respond(200, { access_token: r.access, expires_in: r.expiresIn }, { cookies: [r.cookie] });
+}
+
+async function revoke(request, env, provider, config, fetchFn) {
+  const r = await refresh(request, env, provider, config, fetchFn);
+  let revoked = false;
+  if (r.status === 200) {
+    try {
+      revoked = (await config.revoke(fetchFn, { access: r.access })).ok;
+    } catch { /* best effort: the cookie is cleared anyway */ }
+  }
+  return respond(200, { revoked }, { cookies: [clearCookie(TOKEN_COOKIE(provider))] });
+}
+
+const ROUTES = {
+  'GET start': start,
+  'GET callback': callback,
+  'POST token': token,
+  'POST revoke': revoke,
+};
+
+export async function handle(request, env, fetchFn = (...args) => fetch(...args)) {
+  const url = new URL(request.url);
+  const [, , provider, action, extra] = url.pathname.split('/');
+  const route = ROUTES[`${request.method} ${action}`];
+  const config = Object.hasOwn(PROVIDERS, provider) ? PROVIDERS[provider] : null;
+  if (!route || !config || extra !== undefined) return respond(404, { error: 'not_found' });
+  if (!config.clientId(env) || !config.clientSecret(env) || !env.COOKIE_KEY) {
+    return respond(500, { error: 'not_configured' });
+  }
+  // CSRF: POSTs come only from the app's own pages.
+  if (request.method === 'POST' && request.headers.get('Origin') !== url.origin) {
+    return respond(403, { error: 'wrong_origin' });
+  }
+  return route(request, env, provider, config, fetchFn);
+}
+
+export const onRequest = ({ request, env }) => handle(request, env);

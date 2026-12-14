@@ -1,0 +1,4 @@
+# Cloudflare Pages: static site from docs/, token broker from functions/ (user-storage-spec.md §3.1).
+name = "traktrak"
+pages_build_output_dir = "docs"
+compatibility_date = "2026-12-01"

@@ -1,25 +1,21 @@
-import { createStore } from './store.js';
-import { h, mountAddForm } from './ui.js';
-import { readSettings } from './settings.js';
+import { connectedStore } from './store.js';
+import { mountAddForm, connectChoices } from './ui.js';
 
 const root = document.getElementById('root');
 const params = new URLSearchParams(location.search);
 
 function start() {
-  const settings = readSettings();
-  if (!settings.token) {
-    root.replaceChildren(
-      h('p', {}, 'No access token in this browser yet. ',
-        h('a', { href: './#settings', target: '_blank' }, 'Add it in Settings'), ', then retry.'),
-      h('button', { type: 'button', onclick: start }, 'Retry'),
-    );
+  const store = connectedStore();
+  if (!store) {
+    root.replaceChildren(connectChoices({ onConnected: start }));
     return;
   }
   mountAddForm(root, {
-    store: createStore(settings),
+    store,
     url: params.get('url') ?? '',
     title: params.get('title') ?? '',
     onSaved: () => setTimeout(() => window.close(), 1200),
+    onDisconnected: start,
   });
 }
 

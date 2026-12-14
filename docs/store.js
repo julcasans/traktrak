@@ -1,103 +1,161 @@
-// GitHub storage (spec §4.1): read, apply, write with sha, retry on conflict.
-import { emptyData, validateData } from './core.js';
+// Storage (user-storage-spec.md §3.2): links.json in the user's own storage.
+// One adapter per provider reads the file with its version and writes it only if that version
+// is still current. `load`, `commit` and `test` are the same for every provider.
+import { emptyData, validateData, newId } from './core.js';
+import { readConnection, accessToken } from './auth.js';
 
-export const DEFAULTS = { owner: 'julcasans', repo: 'pages-to-read-later' };
 export const MAX_ATTEMPTS = 5;
-const PATH = 'data/links.json';
-const API = 'https://api.github.com';
+export const WRITE_LOG = 100; // write IDs kept in the file (§3.2.1)
+const FILE = 'links.json';
 
-const encode = (text) => {
-  const bytes = new TextEncoder().encode(text);
-  let binary = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return btoa(binary);
-};
-const decode = (base64) => new TextDecoder().decode(
-  Uint8Array.from(atob(base64.replace(/\s/g, '')), (c) => c.charCodeAt(0)),
-);
-
-export class GitHubError extends Error {
-  constructor(status, detail) {
-    const hint = {
-      401: 'The token was rejected. It may be wrong or expired.',
-      403: 'Access denied. The token needs Contents: read and write (or you hit a rate limit).',
-      404: 'Not found. Check the owner, the repo name and that the token covers this repo.',
-    }[status];
-    super(hint ?? `GitHub error ${status}${detail ? `: ${detail}` : ''}`);
+export class StorageError extends Error {
+  constructor(message, status) {
+    super(message);
+    this.name = 'StorageError';
     this.status = status;
   }
 }
 
-export function createStore({ owner, repo, token }, {
-  fetchFn = (...args) => fetch(...args),
-  wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-} = {}) {
-  const base = `${API}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
+const defaultDeps = {
+  fetchFn: (...args) => fetch(...args),
+  wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+};
 
-  async function request(url, options = {}) {
+// --- Dropbox ------------------------------------------------------------------------------
+// App folder access: the app sees only Apps/TrakTrak, and paths are relative to it.
+
+const DROPBOX_API = 'https://api.dropboxapi.com/2';
+const DROPBOX_CONTENT = 'https://content.dropboxapi.com/2';
+const DROPBOX_PATH = `/${FILE}`;
+
+function createDropboxAdapter({ getToken }, { fetchFn }) {
+  const name = 'Dropbox';
+
+  // Dropbox answers 409 for "expected" errors and names them in error_summary.
+  async function request(url, { headers = {}, ...options } = {}) {
     let response;
-    try {
-      response = await fetchFn(url, {
-        ...options,
-        // GitHub allows 60 s of caching; a cached sha would always conflict.
-        cache: 'no-store',
-        headers: {
-          Accept: 'application/vnd.github+json',
-          Authorization: `Bearer ${token}`,
-          'X-GitHub-Api-Version': '2022-11-28',
-        },
-      });
-    } catch {
-      throw new Error('Could not reach GitHub. Check your connection.');
+    for (const force of [false, true]) {
+      const token = await getToken({ force });
+      try {
+        response = await fetchFn(url, {
+          method: 'POST', cache: 'no-store', ...options, headers: { ...headers, Authorization: `Bearer ${token}` },
+        });
+      } catch {
+        throw new StorageError('Dropbox could not be reached. Check your connection.', 0);
+      }
+      if (response.status !== 401) break; // 401: the access token expired early; renew it once
     }
-    if (!response.ok) {
-      const body = await response.json().catch(() => ({}));
-      throw new GitHubError(response.status, body.message);
-    }
-    return response.json();
+    if (response.ok) return response;
+    const body = await response.json().catch(() => ({}));
+    const summary = String(body.error_summary ?? '');
+    if (response.status === 409) return { conflictSummary: summary, status: 409 };
+    throw new StorageError({
+      401: 'Dropbox rejected the access. Disconnect and connect again in Settings.',
+      429: 'Dropbox is busy. Try again in a moment.',
+      507: 'Your Dropbox is full.',
+    }[response.status] ?? `Dropbox error ${response.status}${summary ? `: ${summary}` : ''}`, response.status);
   }
 
-  async function load() {
-    let file;
-    try {
-      file = await request(`${base}/contents/${PATH}`);
-    } catch (error) {
-      if (error.status !== 404) throw error;
-      await request(base); // throws if the repo itself is unreachable
-      return { data: emptyData(), sha: null };
+  async function read() {
+    const response = await request(`${DROPBOX_CONTENT}/files/download`, {
+      headers: { 'Dropbox-API-Arg': JSON.stringify({ path: DROPBOX_PATH }) },
+    });
+    if (response.conflictSummary !== undefined) {
+      if (response.conflictSummary.startsWith('path/not_found')) return { text: null, version: null };
+      throw new StorageError(`Dropbox could not read ${FILE}: ${response.conflictSummary}`, 409);
     }
-    // Files over 1 MB come back without content; the blob endpoint has it.
-    const content = file.encoding === 'base64' ? file.content : (await request(`${base}/git/blobs/${file.sha}`)).content;
-    return { data: validateData(JSON.parse(decode(content))), sha: file.sha };
+    // Content and its revision come in one response, so they always match.
+    let rev;
+    try { rev = JSON.parse(response.headers.get('Dropbox-API-Result')).rev; } catch { /* checked below */ }
+    if (!rev) throw new StorageError('Dropbox did not say which version of the file it sent.', response.status);
+    return { text: await response.text(), version: rev };
+  }
+
+  // Writes only over `version`; with no version, only if the file still does not exist.
+  async function write(text, version) {
+    const response = await request(`${DROPBOX_CONTENT}/files/upload`, {
+      headers: {
+        'Content-Type': 'application/octet-stream',
+        'Dropbox-API-Arg': JSON.stringify({
+          path: DROPBOX_PATH,
+          mode: version ? { '.tag': 'update', update: version } : { '.tag': 'add' },
+          autorename: false,
+          strict_conflict: true,
+          mute: true,
+        }),
+      },
+      body: text,
+    });
+    if (response.conflictSummary === undefined) return 'written';
+    if (response.conflictSummary.startsWith('path/conflict')) return 'conflict';
+    if (response.conflictSummary.startsWith('path/insufficient_space')) throw new StorageError('Your Dropbox is full.', 409);
+    throw new StorageError(`Dropbox could not save ${FILE}: ${response.conflictSummary}`, 409);
+  }
+
+  async function account() {
+    const body = await (await request(`${DROPBOX_API}/users/get_current_account`)).json();
+    return { name: body.name?.display_name ?? '', email: body.email ?? '' };
+  }
+
+  return { name, read, write, account, folderUrl: 'https://www.dropbox.com/home/Apps/TrakTrak' };
+}
+
+const ADAPTERS = {
+  dropbox: createDropboxAdapter,
+};
+
+// --- the shared protocol ------------------------------------------------------------------
+
+// `connection` is { provider, getToken({ force }) }.
+export function createStore(connection, deps = {}) {
+  const { fetchFn, wait } = { ...defaultDeps, ...deps };
+  const make = ADAPTERS[connection.provider];
+  if (!make) throw new Error(`Unknown storage provider: ${connection.provider}`);
+  const adapter = make(connection, { fetchFn });
+
+  async function load() {
+    const { text, version } = await adapter.read();
+    if (text === null) return { data: emptyData(), version: null };
+    let parsed;
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      throw new Error(`${FILE} in your ${adapter.name} is not valid JSON. Fix it or restore an earlier version there.`);
+    }
+    return { data: validateData(parsed), version };
   }
 
   // `apply(data)` mutates a fresh copy and may run more than once.
   // It returns { message, result }; a null message means there is nothing to write.
   async function commit(apply) {
     for (let attempt = 1; ; attempt++) {
-      const { data, sha } = await load();
+      const { data, version } = await load();
       const { message, result } = apply(data);
       if (!message) return { data, result };
-      try {
-        await request(`${base}/contents/${PATH}`, {
-          method: 'PUT',
-          body: JSON.stringify({ message, content: encode(`${JSON.stringify(data, null, 2)}\n`), ...(sha && { sha }) }),
-        });
-        return { data, result };
-      } catch (error) {
-        if (error.status !== 409 && error.status !== 422) throw error;
-        if (attempt >= MAX_ATTEMPTS) {
-          throw new Error(`Could not save: the list kept changing (${MAX_ATTEMPTS} attempts). Try again.`);
-        }
-        await wait(attempt * 300 + Math.random() * 200);
+      // The write log (§3.2.1): this write's ID, after those of every write it builds on.
+      data.writes = [...(Array.isArray(data.writes) ? data.writes : []), newId()].slice(-WRITE_LOG);
+      if (await adapter.write(`${JSON.stringify(data, null, 2)}\n`, version) === 'written') return { data, result };
+      if (attempt >= MAX_ATTEMPTS) {
+        throw new Error(`Could not save: the list kept changing (${MAX_ATTEMPTS} attempts). Try again.`);
       }
+      await wait(attempt * 300 + Math.random() * 200);
     }
   }
 
-  async function test() {
-    await request(base);
-    return load();
-  }
+  return {
+    load,
+    commit,
+    test: load,
+    account: adapter.account,
+    provider: connection.provider,
+    name: adapter.name,
+    folderUrl: adapter.folderUrl,
+  };
+}
 
-  return { load, commit, test };
+// The store for this browser's connection, or null when it has none.
+export function connectedStore(deps) {
+  const connection = readConnection();
+  if (!connection) return null;
+  return createStore({ ...connection, getToken: (options) => accessToken(connection.provider, options) }, deps);
 }

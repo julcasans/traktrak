@@ -43,7 +43,7 @@ export const emptyData = () => ({ version: 1, categories: [INBOX], links: [] });
 // Rejects anything unexpected, so a bad file is never overwritten.
 export function validateData(data) {
   if (!data || data.version !== 1 || !Array.isArray(data.categories) || !Array.isArray(data.links)) {
-    throw new Error('data/links.json is not a version 1 reading list.');
+    throw new Error('links.json is not a version 1 reading list.');
   }
   if (!data.categories.includes(INBOX)) data.categories.unshift(INBOX);
   for (const link of data.links) {

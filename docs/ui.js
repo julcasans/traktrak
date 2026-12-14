@@ -1,7 +1,7 @@
 // DOM pieces shared by the site, the bookmarklet popup and the extension.
 // User data only ever reaches the DOM as text or as properties, never as HTML.
 import { INBOX, DuplicateError, addLink, updateLink, allTags, cleanTags, findDuplicate, findCategory, normalizeUrl } from './core.js';
-import { createStore, DEFAULTS } from './store.js';
+import { PROVIDERS, connect, disconnect } from './auth.js';
 
 export function h(tag, props = {}, ...children) {
   const el = document.createElement(tag);
@@ -106,7 +106,8 @@ export const say = (el, text, isError = false) => {
 };
 
 // The add form (spec §6).
-export async function mountAddForm(root, { store, url = '', title = '', onSaved }) {
+// `onDisconnected` runs when the browser has lost its connection to the storage.
+export async function mountAddForm(root, { store, url = '', title = '', onSaved, onDisconnected }) {
   const message = status();
   root.replaceChildren(message);
   say(message, 'Loading your list…');
@@ -114,8 +115,9 @@ export async function mountAddForm(root, { store, url = '', title = '', onSaved 
   try {
     ({ data } = await store.load());
   } catch (error) {
+    if (error.name === 'NotConnectedError' && onDisconnected) return onDisconnected();
     say(message, error.message, true);
-    root.append(h('button', { type: 'button', onclick: () => mountAddForm(root, { store, url, title, onSaved }) }, 'Retry'));
+    root.append(h('button', { type: 'button', onclick: () => mountAddForm(root, { store, url, title, onSaved, onDisconnected }) }, 'Retry'));
     return;
   }
 
@@ -193,43 +195,63 @@ export async function mountAddForm(root, { store, url = '', title = '', onSaved 
   titleInput.focus();
 }
 
-// Token and repository settings (spec §5.5). `load` and `save` are async.
-export async function mountSettings(root, { load, save, onSaved }) {
-  const current = await load();
-  const token = h('input', { type: 'password', value: current.token ?? '', autocomplete: 'off', required: true, spellcheck: false });
-  const owner = h('input', { type: 'text', value: current.owner || DEFAULTS.owner, required: true, spellcheck: false });
-  const repo = h('input', { type: 'text', value: current.repo || DEFAULTS.repo, required: true, spellcheck: false });
+// One button per storage provider (spec §4.1). Must be clicked: connecting opens a popup.
+export function connectChoices({ onConnected }) {
   const message = status();
-  const read = () => ({ token: token.value.trim(), owner: owner.value.trim(), repo: repo.value.trim() });
-
-  const form = h('form', {
-    onsubmit: async (event) => {
-      event.preventDefault();
-      await save(read());
-      say(message, 'Settings saved.');
-      onSaved?.();
+  const buttons = Object.entries(PROVIDERS).map(([provider, { name }]) => h('button', {
+    type: 'button',
+    className: 'primary',
+    onclick: async () => {
+      for (const button of buttons) button.disabled = true;
+      say(message, `Waiting for ${name}… Finish signing in in the window that opened.`);
+      try {
+        await connect(provider);
+        say(message, `Connected to ${name}.`);
+        onConnected?.(provider);
+      } catch (error) {
+        say(message, error.message, true);
+      } finally {
+        for (const button of buttons) button.disabled = false;
+      }
     },
-  },
-  field('Fine-grained access token', token,
-    h('span', { className: 'hint' }, 'One repository only, with Contents: read and write.')),
-  field('Repository owner', owner), field('Repository name', repo),
-  h('div', { className: 'actions' },
-    h('button', {
-      type: 'button',
-      onclick: async () => {
-        if (!form.reportValidity()) return;
-        say(message, 'Testing…');
-        try {
-          const { data, sha } = await createStore(read()).test();
-          say(message, sha
-            ? `Connected. ${data.links.length} links found. Write access is checked on your first save.`
-            : 'Connected. data/links.json does not exist yet; the first save creates it.');
-        } catch (error) {
-          say(message, error.message, true);
-        }
-      },
-    }, 'Test connection'),
-    h('button', { type: 'submit', className: 'primary' }, 'Save settings')),
-  message);
-  root.replaceChildren(form);
+  }, name));
+  return h('div', { className: 'connect' },
+    h('p', {}, 'Your list is a file in your storage. We never see it.'),
+    h('div', { className: 'actions' }, buttons),
+    message);
+}
+
+// The connection panel (spec §4.1). `store` is null when this browser has no connection.
+export async function mountSettings(root, { store, onChange }) {
+  if (!store) {
+    root.replaceChildren(h('p', {}, 'Choose where to keep your reading list.'), connectChoices({ onConnected: onChange }));
+    return;
+  }
+  const who = h('p', {}, `Connected to ${store.name}.`);
+  const message = status();
+  const disconnectButton = h('button', {
+    type: 'button',
+    onclick: async () => {
+      disconnectButton.disabled = true;
+      say(message, 'Disconnecting…');
+      await disconnect(store.provider);
+      onChange?.();
+    },
+  }, 'Disconnect');
+  root.replaceChildren(
+    who,
+    h('p', {}, 'Your list is ', h('code', {}, 'links.json'), ' in ',
+      h('a', { href: store.folderUrl, target: '_blank', rel: 'noopener noreferrer' }, `the TrakTrak folder of your ${store.name}`),
+      `. ${store.name} keeps its earlier versions: open the file's menu there and choose Version history.`),
+    h('p', { className: 'hint' }, 'Disconnect forgets the connection in this browser and withdraws TrakTrak\'s access. Your list stays in your storage.'),
+    h('div', { className: 'actions' }, disconnectButton),
+    message,
+  );
+  try {
+    const { name, email } = await store.account();
+    who.textContent = `Connected to ${store.name} as ${[name, email && `(${email})`].filter(Boolean).join(' ')}.`;
+  } catch (error) {
+    if (error.name === 'NotConnectedError') onChange?.();
+    else say(message, error.message, true);
+  }
 }

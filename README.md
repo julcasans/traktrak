@@ -11,12 +11,14 @@ This project starts from the code of a personal, GitHub-hosted version of the ap
 | Document | What it covers |
 |---|---|
 | [user-storage-spec.md](user-storage-spec.md) | The product: hosted page, storage adapters, token broker, extension, order of work |
+| [dropbox-spec.md](dropbox-spec.md) | Guide: creating the Dropbox app, its keys, and how the page, the token broker and Dropbox talk |
 | [editions-spec.md](editions-spec.md), [extension-cloud-spec.md](extension-cloud-spec.md), [local-server-spec.md](local-server-spec.md) | Earlier proposals (Go server, extension-only), superseded |
 | [spec.md](spec.md) | The web UI, data model, bookmarklet and Chrome extension as built for the GitHub version |
 
 ## Layout
 
 - `docs/` — the web UI: plain HTML, CSS and vanilla JS modules, no build step.
+- `functions/auth/` — the token broker (a Cloudflare Pages Function).
 - `extension/` — Chrome extension (Manifest V3). `extension/shared/` holds copies of shared files from `docs/`.
 - `tests/` — unit tests for the shared modules.
 - `scripts/sync-shared.sh` — copies the shared files into `extension/shared/`.
@@ -24,5 +26,6 @@ This project starts from the code of a personal, GitHub-hosted version of the ap
 ## Develop
 
 - Test: `node --test tests/*.test.mjs`
-- Serve the UI: `python3 -m http.server 8000 -d docs` (until the storage adapters exist, it still needs a GitHub token in Settings).
-- After editing `docs/core.js`, `store.js`, `ui.js` or `base.css`, run `scripts/sync-shared.sh`.
+- Run the page and the token broker together: `node scripts/dev.mjs`, then open http://localhost:8788 (use `localhost`, not `127.0.0.1`). Copy `.dev.vars.example` to `.dev.vars` and fill it in; [dropbox-spec.md](dropbox-spec.md) §4–5 explains where each value comes from.
+- Deploy: Cloudflare Pages with `wrangler.toml` (static `docs/`, broker in `functions/`); set the same variables as encrypted environment variables.
+- After editing `docs/core.js` or `base.css`, run `scripts/sync-shared.sh`. The extension keeps its own GitHub `store.js` and `ui.js` until its rework (spec §7).
