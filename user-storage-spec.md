@@ -69,7 +69,7 @@ Each adapter implements four operations against its API: find or create the fold
 | | Google Drive | OneDrive | Dropbox |
 |---|---|---|---|
 | API | Drive API (REST, CORS) | Microsoft Graph (REST, CORS) | Dropbox API v2 (REST, CORS) |
-| Scope | `drive.file` (non-sensitive) | `Files.ReadWrite.AppFolder` | App folder access type |
+| Scope | `drive.file` (non-sensitive) | `Files.ReadWrite.AppFolder` (plus `User.Read` for the account name in Settings) | App folder access type |
 | Where the file is | `My Drive/TrakTrak/links.json`, created by the app | `Apps/TrakTrak/links.json` | `Apps/TrakTrak/links.json` |
 | What the app can see | Only files it created | Only its app folder | Only its app folder |
 | Read | v2 `files.get?fields=etag` **first**, then the content (`alt=media`) | `GET …/special/approot:/links.json` (eTag), then content | `files/download` (content and `rev` in one response) |
@@ -86,6 +86,7 @@ All three show the file to the user in their own storage UI, so P1 holds: they c
 - Never send `If-Match: *`: Drive answers `200`, which makes the write unconditional. The adapter checks the etag's shape before sending it.
 - The etag moves on content changes and on renames, not on views, moves or stars. A rename by the user in Drive causes one false conflict, which `commit` absorbs.
 - Use the v2 `etag`, not v3's `version`: `version` also moves when the file is viewed or starred, and nothing in Drive accepts it as a precondition.
+- Find the folder and the file by an app property (`traktrak: folder` / `traktrak: list`), not by name or place, so a move or rename by the user does not lose them. Create the file with its content in one multipart request, so nobody reads an empty file. If two browsers create it at once, both keep the oldest and the newer one goes to the trash; its write is retried on the kept file.
 
 Sources: [markyard ADR 0002](https://github.com/giovacalle/markyard/blob/main/docs/adr/0002-save-is-a-drive-v2-if-match-compare-and-swap.md), [Stack Overflow: v3 has no conditional write](https://stackoverflow.com/questions/79865579/is-raceless-optimistic-concurrency-possible-in-google-drive-v3-interface), [RxDB issue 8413](https://github.com/pubkey/rxdb/issues/8413) (RxDB reads etags through v2 on purpose), [Graph `createUploadSession`](https://learn.microsoft.com/en-us/graph/api/driveitem-createuploadsession?view=graph-rest-1.0), [Microsoft Q&A on `If-Match` with `PUT …/content`](https://learn.microsoft.com/en-us/answers/questions/1515186/how-to-specify-conflict-behavior-for-a-put-request), [Dropbox `files/upload`](https://www.dropbox.com/developers/documentation/http/documentation#files-upload).
 
@@ -182,8 +183,8 @@ A stateless function at `/auth/*` on the same origin. It exists only because Goo
 
 | Provider | What is needed | Cost |
 |---|---|---|
-| Google | OAuth client (web application) in Google Cloud; brand verification: verified domain, home page, privacy policy. `drive.file` is non-sensitive: no security assessment | Free |
-| Microsoft | App registration in Entra ID for personal and work accounts; publisher verification (verified domain, free Microsoft Partner Network ID) so work-account users see a verified publisher | Free |
+| Google | OAuth client (web application) in Google Cloud; brand verification: verified domain, home page, privacy policy. `drive.file` is non-sensitive: no security assessment. Step by step in `google-drive-spec.md` | Free |
+| Microsoft | App registration in Entra ID for personal and work accounts; publisher verification (verified domain, free Microsoft Partner Network ID) so work-account users see a verified publisher. Step by step in `onedrive-spec.md`, which also records an open question: whether `Files.ReadWrite.AppFolder` works for work accounts | Free |
 | Dropbox | App with app-folder access; apply for production status (development apps are limited to 500 users). Step by step in `dropbox-spec.md` | Free |
 
 ---
@@ -195,7 +196,7 @@ Unchanged from `spec.md` §5–§6, except:
 - The "no token" states in `app.js` and `add.js` become "not connected", with the three provider buttons.
 - Settings (`mountSettings`, `settings.js`) becomes the connection panel of §4.1.
 - Errors name the provider ("Dropbox could not be reached"), not GitHub.
-- Content Security Policy `connect-src`: `'self' https://www.googleapis.com https://graph.microsoft.com https://api.dropboxapi.com https://content.dropboxapi.com`.
+- Content Security Policy `connect-src`: `'self' https://www.googleapis.com https://graph.microsoft.com https://*.1drv.com https://*.sharepoint.com https://api.dropboxapi.com https://content.dropboxapi.com`. Graph answers a read of `…/content` with a redirect to a OneDrive (`1drv.com`) or SharePoint download host, which the policy must allow too.
 
 ## 6. Bookmarklet
 
@@ -283,8 +284,8 @@ Running costs: domain (about €1 a month), Cloudflare free tier, free provider 
 | Files | Change |
 |---|---|
 | `docs/view.js`, `undo.js`, `motion.js`, CSS, fonts, `bookmarklet.*`, `tests/` | Unchanged |
-| `docs/core.js` | Each change also gets a serializable description (`{ op, ...args }`) and one function that applies a description, so the outbox can apply a change again after a reload (§3.2.1) |
-| `docs/store.js` | GitHub code becomes three adapters plus a `createStore(connection)` dispatcher; same `load`/`commit`/`test`; `DEFAULTS` removed. `commit` adds the write ID to `writes`, keeps the outbox and runs the check after writing (§3.2.1) |
+| `docs/core.js`, new `docs/changes.js` | Each change also gets a serializable description (`{ op, ...args }`) and one function, `applyChange`, that applies a description, so the outbox can apply a change again after a reload (§3.2.1). `applyChange` lives in `changes.js` because it also uses `undo.js`, and `core.js` is copied into the extension |
+| `docs/store.js` | GitHub code becomes three adapters plus a `createStore(connection)` dispatcher; same `load`/`commit`/`test`; `DEFAULTS` removed. `commit` adds the write ID to `writes`; `save(change)` keeps the outbox and `check()` is the check after writing (§3.2.1) |
 | `docs/settings.js`, `mountSettings` in `ui.js`, token checks in `app.js` and `add.js` | Connection state and panel (§4.1) |
 | New `docs/auth.js` | OAuth helper: popup, PKCE, `state`, access tokens from the broker |
 | New `docs/import.html` | Receives batches from the extension (§7) |
@@ -297,7 +298,7 @@ Running costs: domain (about €1 a month), Cloudflare free tier, free provider 
 
 1. ~~**Spike**~~ (done 2026-12-14, results in §12): read, conditional write and conflict on each provider from a test page on the app's origin, with real tokens; settle open question 1. Also overwrite a change on purpose (a write with conditional checks turned off) and check that the write log repairs it.
 2. **Broker and Dropbox adapter** (code done 2026-12-14; not yet run against a real Dropbox app): the full path on the provider with the simplest API; the existing UI running on it. `functions/auth/[[path]].js`, `docs/auth.js`, the Dropbox adapter in `docs/store.js`, the connection panel, and `scripts/dev.mjs` to run page and broker locally. Commits already add their ID to `writes`; the outbox and the check after writing are left for step 3, since Dropbox documents its conditional write.
-3. **OneDrive and Google Drive adapters**, the outbox and check after writing (§3.2.1, with the serializable changes of §14), Export and Import in the connection panel, import from the GitHub file.
+3. **OneDrive and Google Drive adapters** (code done 2026-12-14; not yet run against real Google and Microsoft apps, which need the registrations of §4.4), the outbox and check after writing (§3.2.1, with the serializable changes of §14), Export and Import in the connection panel, import from the GitHub file (the same Import). Tested with fakes of the three APIs, and in the browser with an in-page fake of Drive, including an overwrite repaired by the check.
 4. **Extension rework** (§7) and Chrome Web Store listing.
 5. **Launch:** domain, privacy policy, Google brand verification, Dropbox production status, Microsoft publisher verification, donations link.
 6. **Paid features**, once chosen.

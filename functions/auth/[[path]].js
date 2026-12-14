@@ -7,13 +7,49 @@
 //   POST /auth/:provider/token      → a fresh access token from the cookie
 //   POST /auth/:provider/revoke     → revokes at the provider and clears the cookie
 //
-// Environment: COOKIE_KEY (32 random bytes, base64), and per provider its client ID and secret.
+// Environment: COOKIE_KEY (32 random bytes, base64), and per provider its client ID and secret:
+// GOOGLE_CLIENT_ID/SECRET, MICROSOFT_CLIENT_ID/SECRET, DROPBOX_APP_KEY/SECRET.
 
 // Read by the page too (docs/auth.js, docs/settings.js).
 const CONNECTION_KEY = 'traktrak.connection';
 const CHANNEL = 'traktrak-auth';
 
+// Microsoft needs the scopes again when it renews the token.
+const MICROSOFT_SCOPE = 'offline_access Files.ReadWrite.AppFolder User.Read';
+
 const PROVIDERS = {
+  google: {
+    name: 'Google Drive',
+    authorize: 'https://accounts.google.com/o/oauth2/v2/auth',
+    token: 'https://oauth2.googleapis.com/token',
+    clientId: (env) => env.GOOGLE_CLIENT_ID,
+    clientSecret: (env) => env.GOOGLE_CLIENT_SECRET,
+    // Google gives a refresh token only with access_type=offline, and again only with prompt=consent.
+    authorizeParams: {
+      scope: 'https://www.googleapis.com/auth/drive.file',
+      access_type: 'offline',
+      prompt: 'consent',
+      include_granted_scopes: 'false',
+    },
+    // Revoking the access token also revokes the refresh token it came from.
+    revoke: (fetchFn, { access }) => fetchFn('https://oauth2.googleapis.com/revoke', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ token: access }),
+    }),
+  },
+  onedrive: {
+    name: 'OneDrive',
+    // "common": personal Microsoft accounts and work or school accounts.
+    authorize: 'https://login.microsoftonline.com/common/oauth2/v2.0/authorize',
+    token: 'https://login.microsoftonline.com/common/oauth2/v2.0/token',
+    clientId: (env) => env.MICROSOFT_CLIENT_ID,
+    clientSecret: (env) => env.MICROSOFT_CLIENT_SECRET,
+    authorizeParams: { scope: MICROSOFT_SCOPE },
+    tokenParams: { scope: MICROSOFT_SCOPE },
+    // Microsoft has no endpoint that withdraws one app's access; the user does it in their account.
+    revoke: null,
+  },
   dropbox: {
     name: 'Dropbox',
     authorize: 'https://www.dropbox.com/oauth2/authorize',
@@ -107,6 +143,7 @@ const escapeHtml = (text) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0
 
 // The page the provider sends the popup back to. It records the connection for this browser,
 // tells the page that opened it, and closes. Without a popup it goes back to where it started.
+// After a failure it stays open, so the message can be read.
 function callbackPage(result, cookies) {
   const nonce = randomText(16);
   const message = result.ok
@@ -128,7 +165,7 @@ if (r.mode === 'page') {
   if (r.ok) location.replace(r.back);
 } else {
   new BroadcastChannel(r.channel).postMessage({ provider: r.provider, ok: r.ok, error: r.error });
-  window.close();
+  if (r.ok) window.close();
 }
 </script>
 </body>
@@ -151,7 +188,9 @@ async function tokenRequest(fetchFn, config, env, fields) {
     response = await fetchFn(config.token, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ ...fields, client_id: config.clientId(env), client_secret: config.clientSecret(env) }),
+      body: new URLSearchParams({
+        ...config.tokenParams, ...fields, client_id: config.clientId(env), client_secret: config.clientSecret(env),
+      }),
     });
   } catch {
     return { unreachable: true };
@@ -223,7 +262,12 @@ async function refresh(request, env, provider, config, fetchFn) {
   if (!saved?.refresh) return { status: 401, error: 'not_connected' };
   const renewed = await tokenRequest(fetchFn, config, env, { grant_type: 'refresh_token', refresh_token: saved.refresh });
   if (renewed.unreachable) return { status: 502, error: 'provider_unreachable' };
-  if (renewed.status === 400 || renewed.status === 401) return { status: 401, error: 'not_connected', clear: true };
+  if (renewed.status === 400 || renewed.status === 401) {
+    // The provider refused our app's own credentials (a wrong or expired secret), not the user's
+    // grant: keep the cookie, so users are connected again as soon as the secret is fixed.
+    if (['invalid_client', 'unauthorized_client'].includes(renewed.body.error)) return { status: 500, error: 'not_configured' };
+    return { status: 401, error: 'not_connected', clear: true };
+  }
   if (!renewed.ok || !renewed.body.access_token) return { status: 502, error: 'provider_error' };
   const refreshToken = renewed.body.refresh_token ?? saved.refresh; // some providers rotate it
   return {
@@ -245,7 +289,7 @@ async function token(request, env, provider, config, fetchFn) {
 async function revoke(request, env, provider, config, fetchFn) {
   const r = await refresh(request, env, provider, config, fetchFn);
   let revoked = false;
-  if (r.status === 200) {
+  if (r.status === 200 && config.revoke) {
     try {
       revoked = (await config.revoke(fetchFn, { access: r.access })).ok;
     } catch { /* best effort: the cookie is cleared anyway */ }
@@ -267,6 +311,14 @@ export async function handle(request, env, fetchFn = (...args) => fetch(...args)
   const config = Object.hasOwn(PROVIDERS, provider) ? PROVIDERS[provider] : null;
   if (!route || !config || extra !== undefined) return respond(404, { error: 'not_found' });
   if (!config.clientId(env) || !config.clientSecret(env) || !env.COOKIE_KEY) {
+    // The sign-in window says so, instead of showing an error code.
+    if (action === 'start') {
+      return callbackPage({
+        provider, name: config.name, mode: url.searchParams.get('mode') === 'page' ? 'page' : 'popup',
+        back: safeReturn(url.searchParams.get('return')), ok: false,
+        error: `Signing in to ${config.name} is not set up on this server.`,
+      }, []);
+    }
     return respond(500, { error: 'not_configured' });
   }
   // CSRF: POSTs come only from the app's own pages.

@@ -4,7 +4,15 @@ import { createHash, randomBytes } from 'node:crypto';
 import { handle } from '../functions/auth/[[path]].js';
 
 const ORIGIN = 'https://app.traktrak.link';
-const env = { COOKIE_KEY: randomBytes(32).toString('base64'), DROPBOX_APP_KEY: 'key', DROPBOX_APP_SECRET: 'secret' };
+const env = {
+  COOKIE_KEY: randomBytes(32).toString('base64'),
+  DROPBOX_APP_KEY: 'key',
+  DROPBOX_APP_SECRET: 'secret',
+  GOOGLE_CLIENT_ID: 'gid',
+  GOOGLE_CLIENT_SECRET: 'gsecret',
+  MICROSOFT_CLIENT_ID: 'mid',
+  MICROSOFT_CLIENT_SECRET: 'msecret',
+};
 const b64url = (buf) => buf.toString('base64url');
 
 const cookiesOf = (response) => Object.fromEntries(response.headers.getSetCookie().map((c) => {
@@ -21,8 +29,8 @@ const json = (status, body) => new Response(JSON.stringify(body), { status, head
 const pageData = async (response) => JSON.parse((await response.text()).match(/id="result">(.*?)<\/script>/s)[1]);
 
 // Runs start and callback; returns the refresh cookie and what the provider received.
-async function signIn(query = '') {
-  const started = await handle(get(`/auth/dropbox/start${query}`), env);
+async function signIn(query = '', provider = 'dropbox') {
+  const started = await handle(get(`/auth/${provider}/start${query}`), env);
   const location = new URL(started.headers.get('Location'));
   const pending = cookiesOf(started).tt_pending.value;
   const seen = {};
@@ -31,8 +39,8 @@ async function signIn(query = '') {
     return json(200, { access_token: 'a1', refresh_token: 'r1', expires_in: 14400 });
   };
   const state = location.searchParams.get('state');
-  const done = await handle(get(`/auth/dropbox/callback?code=c0de&state=${state}`, { tt_pending: pending }), env, fetchFn);
-  return { started, location, done, seen, refresh: cookiesOf(done).tt_dropbox?.value };
+  const done = await handle(get(`/auth/${provider}/callback?code=c0de&state=${state}`, { tt_pending: pending }), env, fetchFn);
+  return { started, location, done, seen, refresh: cookiesOf(done)[`tt_${provider}`]?.value };
 }
 
 test('start sends the user to Dropbox with PKCE, state and an offline token, and a short-lived cookie', async () => {
@@ -116,6 +124,10 @@ test('token: other origins, no cookie, a revoked grant and an unreachable provid
   const revoked = await handle(post('/auth/dropbox/token', { tt_dropbox: refresh }), env, async () => json(400, { error: 'invalid_grant' }));
   assert.equal(revoked.status, 401);
   assert.ok(cookiesOf(revoked).tt_dropbox.attrs.includes('Max-Age=0'));
+  // A refused app secret is our problem, not the user's: the cookie stays.
+  const badSecret = await handle(post('/auth/dropbox/token', { tt_dropbox: refresh }), env, async () => json(401, { error: 'invalid_client' }));
+  assert.equal(badSecret.status, 500);
+  assert.equal(cookiesOf(badSecret).tt_dropbox, undefined);
   const down = await handle(post('/auth/dropbox/token', { tt_dropbox: refresh }), env, async () => { throw new TypeError('fetch failed'); });
   assert.equal(down.status, 502);
 });
@@ -137,5 +149,55 @@ test('unknown routes and a broker without secrets', async () => {
   assert.equal((await handle(get('/auth/nope/start'), env)).status, 404);
   assert.equal((await handle(get('/auth/dropbox/token'), env)).status, 404);
   assert.equal((await handle(get('/auth/toString/start'), env)).status, 404);
-  assert.equal((await handle(get('/auth/dropbox/start'), { COOKIE_KEY: env.COOKIE_KEY })).status, 500);
+  // The sign-in window explains it; the other endpoints answer with an error code.
+  const unset = await handle(get('/auth/google/start'), { COOKIE_KEY: env.COOKIE_KEY });
+  assert.equal(unset.status, 200);
+  assert.deepEqual([(await pageData(unset)).ok, (await pageData(await handle(get('/auth/google/start'), { COOKIE_KEY: env.COOKIE_KEY }))).error],
+    [false, 'Signing in to Google Drive is not set up on this server.']);
+  assert.equal((await handle(post('/auth/google/token'), { COOKIE_KEY: env.COOKIE_KEY })).status, 500);
+});
+
+test('Google: drive.file only, offline access, and a consent screen that returns a refresh token', async () => {
+  const { location, seen, refresh } = await signIn('', 'google');
+  assert.equal(location.origin + location.pathname, 'https://accounts.google.com/o/oauth2/v2/auth');
+  const q = Object.fromEntries(location.searchParams);
+  assert.deepEqual([q.client_id, q.scope, q.access_type, q.prompt, q.code_challenge_method],
+    ['gid', 'https://www.googleapis.com/auth/drive.file', 'offline', 'consent', 'S256']);
+  assert.equal(q.redirect_uri, `${ORIGIN}/auth/google/callback`);
+  assert.equal(seen.url, 'https://oauth2.googleapis.com/token');
+  assert.equal(seen.body.client_secret, 'gsecret');
+  // Revoking sends the access token to Google, which also revokes the refresh token.
+  const calls = [];
+  const fetchFn = async (url, options) => {
+    calls.push([url, Object.fromEntries(options.body)]);
+    return url.endsWith('/token') ? json(200, { access_token: 'g2', expires_in: 3599 }) : new Response('');
+  };
+  const response = await handle(post('/auth/google/revoke', { tt_google: refresh }), env, fetchFn);
+  assert.deepEqual(await response.json(), { revoked: true });
+  assert.deepEqual(calls[1], ['https://oauth2.googleapis.com/revoke', { token: 'g2' }]);
+});
+
+test('Microsoft: app folder scope, the scope again on renewal, a rotated refresh token, and no revoke endpoint', async () => {
+  const { location, seen, refresh } = await signIn('', 'onedrive');
+  assert.equal(location.origin + location.pathname, 'https://login.microsoftonline.com/common/oauth2/v2.0/authorize');
+  const scope = 'offline_access Files.ReadWrite.AppFolder User.Read';
+  assert.equal(location.searchParams.get('scope'), scope);
+  assert.equal(seen.url, 'https://login.microsoftonline.com/common/oauth2/v2.0/token');
+  assert.equal(seen.body.scope, scope);
+  let body;
+  const rotate = async (url, options) => { body = Object.fromEntries(options.body); return json(200, { access_token: 'm2', refresh_token: 'r2', expires_in: 3600 }); };
+  const renewed = await handle(post('/auth/onedrive/token', { tt_onedrive: refresh }), env, rotate);
+  assert.deepEqual([body.grant_type, body.refresh_token, body.scope], ['refresh_token', 'r1', scope]);
+  // The new cookie holds the new refresh token.
+  const next = cookiesOf(renewed).tt_onedrive.value;
+  await handle(post('/auth/onedrive/token', { tt_onedrive: next }), env, rotate);
+  assert.equal(body.refresh_token, 'r2');
+  const calls = [];
+  const response = await handle(post('/auth/onedrive/revoke', { tt_onedrive: next }), env, async (url) => {
+    calls.push(url);
+    return json(200, { access_token: 'm3', expires_in: 3600 });
+  });
+  assert.deepEqual(await response.json(), { revoked: false });
+  assert.equal(calls.length, 1, 'only the renewal');
+  assert.ok(cookiesOf(response).tt_onedrive.attrs.includes('Max-Age=0'));
 });

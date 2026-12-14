@@ -112,15 +112,16 @@ export class DuplicateError extends Error {
   }
 }
 
-function buildLink(data, url, { title, category, tags, note }) {
+// `id` and `addedAt` may be given, so a saved change can be applied again with the same result.
+function buildLink(data, url, { id, addedAt, title, category, tags, note }) {
   return {
-    id: newId(),
+    id: id ?? newId(),
     url,
     title: clean(title) || url,
     category: ensureCategory(data, category),
     tags: cleanTags(tags, allTags(data)),
     note: String(note ?? '').trim(),
-    addedAt: now(),
+    addedAt: addedAt ?? now(),
     archivedAt: null,
   };
 }
@@ -145,9 +146,10 @@ export function updateLink(data, id, { title, category, tags, note }) {
   return link;
 }
 
-export function setArchived(data, id, archived) {
+// `at` is the archive time to set, or null to move the link back.
+export function setArchived(data, id, archived, at = archived ? now() : null) {
   const link = requireLink(data, id);
-  link.archivedAt = archived ? now() : null;
+  link.archivedAt = archived ? at : null;
   return link;
 }
 
@@ -175,6 +177,27 @@ export function importItems(data, items, extraTags = []) {
     saved++;
   }
   return { saved, skipped, ignored, listed };
+}
+
+// Import of a whole list (user-storage-spec.md §10): adds the links and categories of `incoming`
+// that are not here yet, keeping their dates, tags and notes. Links already saved (same URL) are
+// left as they are here, so importing the same file twice changes nothing.
+export function mergeData(data, incoming) {
+  const source = validateData(structuredClone(incoming));
+  const ids = new Set(data.links.map((l) => l.id));
+  let added = 0;
+  let skipped = 0;
+  for (const name of source.categories) ensureCategory(data, name);
+  for (const link of source.links) {
+    const url = normalizeUrl(link.url);
+    if (!url || findDuplicate(data, url)) { skipped++; continue; }
+    const copy = buildLink(data, url, { ...link, id: ids.has(link.id) ? undefined : link.id });
+    copy.archivedAt = link.archivedAt ?? null;
+    ids.add(copy.id);
+    data.links.push(copy);
+    added++;
+  }
+  return { added, skipped };
 }
 
 export function createCategory(data, name) {

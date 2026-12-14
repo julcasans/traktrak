@@ -6,3 +6,12 @@ COOKIE_KEY=
 #   http://localhost:8788/auth/dropbox/callback   (and https://app.traktrak.link/auth/dropbox/callback)
 DROPBOX_APP_KEY=
 DROPBOX_APP_SECRET=
+# Google OAuth client (Web application), scope drive.file; step by step in google-drive-spec.md. Redirect URI:
+#   http://localhost:8788/auth/google/callback   (and https://app.traktrak.link/auth/google/callback)
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+# Microsoft Entra app registration (personal and work or school accounts), Web platform; see onedrive-spec.md;
+# delegated permissions Files.ReadWrite.AppFolder, User.Read, offline_access. Redirect URI:
+#   http://localhost:8788/auth/onedrive/callback   (and https://app.traktrak.link/auth/onedrive/callback)
+MICROSOFT_CLIENT_ID=
+MICROSOFT_CLIENT_SECRET=

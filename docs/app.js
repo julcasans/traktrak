@@ -1,12 +1,9 @@
-import {
-  INBOX, allTags, matches, normalizeUrl, updateLink, setArchived, deleteLink,
-  createCategory, renameCategory, mergeCategory, deleteCategory, renameTag,
-} from './core.js';
-import { connectedStore } from './store.js';
+import { INBOX, allTags, matches, normalizeUrl, now } from './core.js';
+import { applyChange } from './changes.js';
+import { connectedStore, CHECK_AFTER } from './store.js';
 import { onConnectionChange } from './auth.js';
 import { h, field, options, sortedCategories, categoryPicker, tagInput, status, say, mountSettings, connectChoices } from './ui.js';
 import { morphCategory, morphList } from './motion.js';
-import { snapshot, diffTaxonomy, revertTaxonomy, revertArchive } from './undo.js';
 import { parseRoute, routeHash, pickCategory, countByCategory, narrowingTags, displayTitle, categoryHue, countByTag, tagHue, matchesTags } from './view.js';
 
 const $ = (id) => document.getElementById(id);
@@ -57,6 +54,7 @@ async function reload() {
     say($('status'), error.message, true);
   }
   render();
+  if (data) checkSoon(0);
   if (!data) $('list').replaceChildren(h('div', { className: 'recover' },
     h('button', { type: 'button', className: 'primary', onclick: reload }, 'Retry'),
     h('button', { type: 'button', onclick: openSettings }, 'Open Settings')));
@@ -83,10 +81,11 @@ function notify(text, { error = false, undo, undoLabel = 'Undo', wait = false } 
   if (!error && !undo && !wait) toastTimer = setTimeout(hideToast, 4000);
 }
 
-// Runs one change through the write protocol, after any that are already waiting.
-// Reports in `output` (a dialog's status line) or in the toast. Returns true on success.
-// `onSaved` records the change before the page is redrawn; `message` and `done` may use it.
-function change(message, mutate, { output, done = 'Saved.', offer, onSaved, onFailed } = {}) {
+// Runs one change (a description, see changes.js) through the write protocol, after any that
+// are already waiting. Reports in `output` (a dialog's status line) or in the toast. Returns true
+// on success. `onSaved(result)` records the change before the page is redrawn; `done(result)` may
+// use it. `onFailed(error)` may offer something in the failure message.
+function change(description, { output, done = 'Saved.', offer, onSaved, onFailed } = {}) {
   const report = (text, options) => (output ? say(output, text, options?.error) : notify(text, options));
   if (!unsaved) failure = '';
   unsaved++;
@@ -95,14 +94,13 @@ function change(message, mutate, { output, done = 'Saved.', offer, onSaved, onFa
     try {
       const store = connectedStore();
       if (!store) throw new Error('Not connected. Connect your storage in Settings.');
-      ({ data } = await store.commit((fresh) => {
-        const value = mutate(fresh);
-        return { message: typeof message === 'function' ? message(value) : message };
-      }));
-      onSaved?.();
+      let value;
+      ({ data, result: value } = await store.save(description));
+      checkSoon();
+      onSaved?.(value);
       // A change made in a dialog happens behind it, so there is nothing to watch.
       await (output ? render() : morphList(render));
-      const text = typeof done === 'function' ? done() : done;
+      const text = typeof done === 'function' ? done(value) : done;
       const options = offer?.() ?? {};
       if (output) say(output, text);
       // A later success must not hide an earlier failure.
@@ -111,12 +109,41 @@ function change(message, mutate, { output, done = 'Saved.', offer, onSaved, onFa
       return true;
     } catch (error) {
       if (!output) failure = error.message;
-      report(error.message, { ...onFailed?.(), error: true });
+      report(error.message, { ...onFailed?.(error), error: true });
       return false;
     }
   }).finally(() => { unsaved--; });
   saving = result;
   return result;
+}
+
+// The check after writing (user-storage-spec.md §3.2.1): a little after each write, and after
+// each load, read the file again and save once more any change of this browser that another
+// browser overwrote. It waits for the writes already on their way.
+let checkTimer;
+function checkSoon(delay = CHECK_AFTER) {
+  clearTimeout(checkTimer);
+  checkTimer = setTimeout(() => {
+    const store = connectedStore();
+    if (!store) return;
+    unsaved++;
+    saving = saving.then(async () => {
+      try {
+        const { data: fresh, repaired, failed, next } = await store.check();
+        if (next !== null) checkSoon(next);
+        if (fresh && (repaired.length || failed.length)) {
+          data = fresh;
+          render();
+        }
+        if (failed.length) {
+          notify(`A change made here was undone in another browser and could not be saved again: ${failed[0].message}`, { error: true });
+        } else if (repaired.length) {
+          notify(repaired.length === 1 ? 'Another browser overwrote a change made here. It is saved again.'
+            : `Another browser overwrote ${repaired.length} changes made here. They are saved again.`);
+        }
+      } catch { /* the next load checks again */ }
+    }).finally(() => { unsaved--; });
+  }, delay + 100);
 }
 
 // One write per row at a time; the row shows that it is waiting.
@@ -155,13 +182,12 @@ function archiveOffer() {
 }
 
 function archiveLink(link, archive) {
-  let entry;
-  changeRow(link.id, `${archive ? 'archive' : 'unarchive'}: ${link.title}`, (d) => {
-    const from = d.links.find((l) => l.id === link.id)?.archivedAt ?? null;
-    const to = setArchived(d, link.id, archive).archivedAt;
-    entry = { type: 'archive', id: link.id, from, to, archived: archive, title: displayTitle(link), category: link.category, tags: link.tags };
-  }, {
-    onSaved: () => { undoable.push(entry); batch.push(entry); },
+  changeRow(link.id, { op: 'archive', id: link.id, at: archive ? now() : null }, {
+    onSaved: ({ from, to }) => {
+      const entry = { type: 'archive', id: link.id, from, to, archived: archive, title: displayTitle(link), category: link.category, tags: link.tags };
+      undoable.push(entry);
+      batch.push(entry);
+    },
     offer: archiveOffer,
     // Earlier archives in the run can still be undone.
     onFailed: archiveOffer,
@@ -177,21 +203,17 @@ async function revert(entries, { output } = {}) {
   const taxonomy = first.type === 'taxonomy';
   let stale = false;
   const ok = await change(
-    taxonomy ? `undo ${first.message}` : `undo: ${entries.length === 1 ? first.title : `${entries.length} archive changes`}`,
-    (d) => {
-      try {
-        if (taxonomy) revertTaxonomy(d, first.record);
-        else revertArchive(d, entries);
-      } catch (error) {
-        stale = true;
-        throw error;
-      }
-    },
+    taxonomy ? { op: 'revertTaxonomy', record: first.record }
+      : { op: 'revertArchive', items: entries.map(({ id, from, to }) => ({ id, from, to })) },
     {
       output,
       done: 'Undone.',
       onSaved: () => { forget(undoable, entries); forget(batch, entries); },
-      onFailed: () => (stale ? {} : { undo: () => revert(entries), undoLabel: 'Try again' }),
+      onFailed: (error) => {
+        // The change no longer applies, as opposed to the storage failing.
+        stale = Boolean(error.inChange);
+        return stale ? {} : { undo: () => revert(entries), undoLabel: 'Try again' };
+      },
     },
   );
   undoing = false;
@@ -535,7 +557,7 @@ function openEdit(link) {
       event.preventDefault();
       const fields = { title: title.value, category: category.value, tags: tags.value, note: note.value };
       submit.disabled = true;
-      const ok = await change((l) => `edit: ${l.title}`, (d) => updateLink(d, link.id, fields), { output });
+      const ok = await change({ op: 'update', id: link.id, fields }, { output });
       submit.disabled = false;
       if (!ok) return;
       $('edit').close();
@@ -550,12 +572,11 @@ function openEdit(link) {
 
 function confirmDelete(link) {
   const dialog = $('confirm');
-  $('confirm-text').textContent = `“${displayTitle(link)}” will be removed. It can only be recovered from git history.`;
+  $('confirm-text').textContent = `“${displayTitle(link)}” will be removed. To get it back later, restore an earlier version of your list in ${connectedStore()?.name ?? 'your storage'}.`;
   dialog.returnValue = '';
   dialog.addEventListener('close', () => {
     if (dialog.returnValue === 'delete') {
-      changeRow(link.id, `delete: ${link.title}`, (d) => deleteLink(d, link.id),
-        { done: 'Deleted.', onSaved: () => { batch = []; } });
+      changeRow(link.id, { op: 'delete', id: link.id }, { done: 'Deleted.', onSaved: () => { batch = []; } });
     }
   }, { once: true });
   dialog.showModal();
@@ -574,8 +595,9 @@ function renderManage(output = status(), undoEntry = null) {
     const el = h('input', { type: 'text', required: true, autocomplete: 'off' });
     return { el, field: field(label, el) };
   };
-  // One small form per operation. All but Create first say what will happen.
-  const action = (button, controls, message, mutate, describe) => {
+  // One small form per operation. `describe(...values)` gives the change; all but Create first
+  // say what will happen (`plan`).
+  const action = (button, controls, describe, plan) => {
     const values = () => controls.map((c) => c.el.value.trim());
     const form = h('form', {
       className: 'row',
@@ -584,38 +606,33 @@ function renderManage(output = status(), undoEntry = null) {
         const args = values();
         const closeQuestion = () => dialogBody('manage').querySelector('.confirm')?.remove();
         closeQuestion();
-        if (!describe) {
-          if (await change(message(...args), (d) => mutate(d, ...args), { output })) renderManage(output);
+        const description = describe(...args);
+        if (!plan) {
+          if (await change(description, { output })) renderManage(output);
           return;
         }
         // Try it on a copy, to report mistakes now and count what it touches.
-        const trial = structuredClone(data);
+        let trial;
         try {
-          mutate(trial, ...args);
+          trial = applyChange(structuredClone(data), description);
         } catch (error) {
           say(output, error.message, true);
           return;
         }
         say(output, '');
-        const plan = describe(diffTaxonomy(snapshot(data), trial).links.length, ...args);
+        const question = plan(trial.links.length, ...args);
         const submit = form.querySelector('button[type="submit"]');
         const cancel = h('button', { type: 'button', onclick: () => { closeQuestion(); submit.focus(); } }, 'Cancel');
         const confirm = h('button', {
           type: 'button', className: 'primary',
           onclick: async () => {
             confirm.disabled = true;
-            const text = message(...args);
-            let record;
             let entry;
-            const ok = await change(text, (d) => {
-              const before = snapshot(d);
-              mutate(d, ...args);
-              record = diffTaxonomy(before, d);
-            }, {
+            const ok = await change(description, {
               output,
-              onSaved: () => {
-                const done = describe(record.links.length, ...args).done;
-                entry = { type: 'taxonomy', message: text, record, done };
+              onSaved: (record) => {
+                const { done } = plan(record.links.length, ...args);
+                entry = { type: 'taxonomy', record, done };
                 undoable.push(entry);
                 manageEntry = entry;
                 batch = [];
@@ -625,9 +642,9 @@ function renderManage(output = status(), undoEntry = null) {
             if (ok) renderManage(output, entry);
             else closeQuestion();
           },
-        }, plan.confirm);
+        }, question.confirm);
         form.after(h('div', { className: 'confirm', role: 'group', ariaLabel: 'Confirm change' },
-          h('p', { role: 'alert' }, plan.question), h('div', { className: 'actions' }, cancel, confirm)));
+          h('p', { role: 'alert' }, question.question), h('div', { className: 'actions' }, cancel, confirm)));
         cancel.focus();
         cancel.parentElement.scrollIntoView({ block: 'nearest' });
       },
@@ -667,27 +684,26 @@ function renderManage(output = status(), undoEntry = null) {
     h('ul', { className: 'totals', ariaLabel: 'Links in each category' },
       categories.map((c) => hued(h('li', {}, c, ' ', h('strong', {}, String(count(c)))), c))),
     h('h2', {}, 'Categories'),
-    action('Create', create, (n) => `create category: ${n}`, createCategory),
-    action('Rename', rename, (a, b) => `rename category: ${a} → ${b}`, renameCategory, (n, a, b) => ({
+    action('Create', create, (name) => ({ op: 'createCategory', name })),
+    action('Rename', rename, (from, to) => ({ op: 'renameCategory', from, to }), (n, a, b) => ({
       question: `Rename “${a}” to “${b}”? ${links(n)} will move to the new name.`,
       confirm: `Rename to ${b}`,
       done: `Renamed “${a}” to “${b}”.`,
     })),
-    action('Merge', merge, (a, b) => `merge category: ${a} → ${b}`, mergeCategory, (n, a, b) => ({
+    action('Merge', merge, (from, into) => ({ op: 'mergeCategory', from, into }), (n, a, b) => ({
       question: `Move ${links(n)} from “${a}” into “${b}” and remove “${a}”?`,
       confirm: `Merge into ${b}`,
       done: `Merged “${a}” into “${b}” (${links(n)}).`,
     })),
     action('Delete', [doomed, destination],
-      (a, b) => `delete category: ${a}${b && !destination.field.hidden ? ` (links moved to ${b})` : ''}`,
-      (d, a, b) => deleteCategory(d, a, destination.field.hidden ? undefined : b),
+      (name, moveTo) => ({ op: 'deleteCategory', name, ...(destination.field.hidden ? {} : { moveTo }) }),
       (n, a, b) => ({
         question: n ? `Delete “${a}” and move its ${links(n)} to “${b}”?` : `Delete the empty category “${a}”?`,
         confirm: `Delete ${a}`,
         done: `Deleted “${a}”${n ? ` and moved ${links(n)} to “${b}”` : ''}.`,
       })),
     h('h2', {}, 'Tags'),
-    action('Rename', tagRename, (a, b) => `rename tag: ${a} → ${b}`, renameTag, (n, a, b) => {
+    action('Rename', tagRename, (from, to) => ({ op: 'renameTag', from, to }), (n, a, b) => {
       const clash = tags.find((t) => t !== a && t.toLocaleLowerCase() === b.toLocaleLowerCase());
       return {
         question: clash ? `“${clash}” already exists, so this merges the two tags. ${links(n)} will change.`
@@ -696,10 +712,7 @@ function renderManage(output = status(), undoEntry = null) {
         done: `Renamed the tag “${a}” to “${b}” (${links(n)}).`,
       };
     }),
-    action('Merge', tagMerge, (a, b) => `merge tag: ${a} → ${b}`, (d, a, b) => {
-      if (a === b) throw new Error('Choose two different tags.');
-      renameTag(d, a, b);
-    }, (n, a, b) => ({
+    action('Merge', tagMerge, (from, into) => ({ op: 'mergeTag', from, into }), (n, a, b) => ({
       question: `Replace the tag “${a}” with “${b}” on ${links(n)} and remove “${a}”?`,
       confirm: `Merge into ${b}`,
       done: `Merged the tag “${a}” into “${b}” (${links(n)}).`,
@@ -728,6 +741,12 @@ async function openSettings() {
   await mountSettings(dialogBody('settings'), {
     store: connectedStore(),
     onChange: () => { $('settings').close(); data = null; reload(); },
+    onImport: (list, output) => change({ op: 'merge', list }, {
+      output,
+      onSaved: () => { batch = []; },
+      done: ({ added, skipped }) => `Imported ${added} ${added === 1 ? 'link' : 'links'}`
+        + `${skipped ? `; ${skipped} already in your list or not web pages` : ''}.`,
+    }),
   });
   if (!$('settings').open) $('settings').showModal();
 }

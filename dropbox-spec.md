@@ -98,6 +98,8 @@ Optional now, required for production: app icon, website (`https://traktrak.link
 
 ### 4.5 Development and production status
 
+**Both are free.** Production status is a one-time review by Dropbox, not a paid plan: Dropbox charges nothing for API access, per user or per request. Each user's list takes space in *their own* Dropbox quota, so there is no storage cost for us either. What changes at 50 users is a deadline for the review, not a price.
+
 - **Development** (the starting state): only your account, or up to 500 accounts once you click *Enable additional users*. When 50 accounts are linked, you have two weeks to obtain production status, or new users can no longer connect.
 - **Production:** click **Apply for production** on the app's page. Dropbox reviews that the app uses the narrowest access it needs (App folder helps), follows the branding guide, and has a privacy policy. This is part of step 5 (Launch) of `user-storage-spec.md` §15.
 

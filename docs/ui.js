@@ -1,6 +1,6 @@
 // DOM pieces shared by the site, the bookmarklet popup and the extension.
 // User data only ever reaches the DOM as text or as properties, never as HTML.
-import { INBOX, DuplicateError, addLink, updateLink, allTags, cleanTags, findDuplicate, findCategory, normalizeUrl } from './core.js';
+import { INBOX, DuplicateError, allTags, cleanTags, findDuplicate, findCategory, normalizeUrl, newId, now, validateData } from './core.js';
 import { PROVIDERS, connect, disconnect } from './auth.js';
 
 export function h(tag, props = {}, ...children) {
@@ -163,14 +163,13 @@ export async function mountAddForm(root, { store, url = '', title = '', onSaved,
       const target = existing;
       submit.disabled = true;
       say(message, 'Saving…');
+      // A description of the change (changes.js), so it can be applied again if it is overwritten.
+      const change = target
+        ? { op: 'update', id: target.id, fields: { category: fields.category, tags: fields.tags, note: fields.note } }
+        : { op: 'add', fields: { ...fields, id: newId(), addedAt: now() } };
       try {
-        const result = await store.commit((fresh) => {
-          data = fresh;
-          const link = target
-            ? updateLink(fresh, target.id, { category: fields.category, tags: fields.tags, note: fields.note })
-            : addLink(fresh, fields);
-          return { message: `${target ? 'update' : 'add'}: ${link.title}`, result: link };
-        });
+        const { data: fresh, result } = await store.save(change);
+        data = fresh;
         form.hidden = true;
         say(message, target ? 'Updated.' : 'Saved.');
         onSaved?.(result);
@@ -178,6 +177,7 @@ export async function mountAddForm(root, { store, url = '', title = '', onSaved,
         submit.disabled = false;
         if (error instanceof DuplicateError) {
           // Saved elsewhere while this form was open.
+          try { ({ data } = await store.load()); } catch { /* keep what we have */ }
           checkDuplicate();
           say(message, '');
         } else {
@@ -222,13 +222,16 @@ export function connectChoices({ onConnected }) {
 }
 
 // The connection panel (spec §4.1). `store` is null when this browser has no connection.
-export async function mountSettings(root, { store, onChange }) {
+// `onImport(list, output)` saves the links of an imported file and reports in `output`.
+export async function mountSettings(root, { store, onChange, onImport }) {
   if (!store) {
     root.replaceChildren(h('p', {}, 'Choose where to keep your reading list.'), connectChoices({ onConnected: onChange }));
     return;
   }
+  const provider = PROVIDERS[store.provider];
   const who = h('p', {}, `Connected to ${store.name}.`);
   const message = status();
+  const folder = h('a', { href: '#', target: '_blank', rel: 'noopener noreferrer' }, `the TrakTrak folder of your ${store.name}`);
   const disconnectButton = h('button', {
     type: 'button',
     onclick: async () => {
@@ -238,15 +241,65 @@ export async function mountSettings(root, { store, onChange }) {
       onChange?.();
     },
   }, 'Disconnect');
+
+  const exportButton = h('button', {
+    type: 'button',
+    onclick: async () => {
+      exportButton.disabled = true;
+      say(message, 'Reading your list…');
+      try {
+        const { data } = await store.load();
+        const { writes, ...list } = data; // the write log means nothing outside this file
+        const url = URL.createObjectURL(new Blob([`${JSON.stringify(list, null, 2)}\n`], { type: 'application/json' }));
+        h('a', { href: url, download: `traktrak-${now().slice(0, 10)}.json` }).click();
+        setTimeout(() => URL.revokeObjectURL(url), 60_000);
+        say(message, `Exported ${list.links.length} ${list.links.length === 1 ? 'link' : 'links'}.`);
+      } catch (error) {
+        say(message, error.message, true);
+      } finally {
+        exportButton.disabled = false;
+      }
+    },
+  }, 'Export');
+
+  const fileInput = h('input', { type: 'file', accept: '.json,application/json', hidden: true });
+  const importButton = h('button', { type: 'button', onclick: () => fileInput.click() }, 'Import…');
+  fileInput.addEventListener('change', async () => {
+    const [file] = fileInput.files;
+    fileInput.value = '';
+    if (!file) return;
+    let list;
+    try {
+      const parsed = JSON.parse(await file.text());
+      validateData(structuredClone(parsed));
+      const { writes, ...rest } = parsed; // the write log of another file means nothing here
+      list = rest;
+    } catch (error) {
+      say(message, `${file.name} is not ${error instanceof SyntaxError ? 'valid JSON' : 'a version 1 reading list'}.`, true);
+      return;
+    }
+    importButton.disabled = true;
+    say(message, 'Importing…');
+    await onImport?.(list, message);
+    importButton.disabled = false;
+  });
+
   root.replaceChildren(
     who,
-    h('p', {}, 'Your list is ', h('code', {}, 'links.json'), ' in ',
-      h('a', { href: store.folderUrl, target: '_blank', rel: 'noopener noreferrer' }, `the TrakTrak folder of your ${store.name}`),
-      `. ${store.name} keeps its earlier versions: open the file's menu there and choose Version history.`),
-    h('p', { className: 'hint' }, 'Disconnect forgets the connection in this browser and withdraws TrakTrak\'s access. Your list stays in your storage.'),
+    h('p', {}, 'Your list is ', h('code', {}, 'links.json'), ' in ', folder, `. ${store.name} keeps its earlier versions. ${provider.history}`),
+    h('h3', {}, 'Move your list'),
+    h('p', { className: 'hint' }, 'Export saves a copy of your list as a file. Import adds the links of such a file, '
+      + 'or of data/links.json from the GitHub version, to this list; links already in it are skipped.'),
+    h('div', { className: 'actions' }, exportButton, importButton, fileInput),
+    h('h3', {}, 'Disconnect'),
+    h('p', { className: 'hint' }, provider.revokes
+      ? 'Disconnect forgets the connection in this browser and withdraws TrakTrak\'s access. Your list stays in your storage.'
+      : ['Disconnect forgets the connection in this browser. Your list stays in your storage. To withdraw TrakTrak\'s access too, remove it in ',
+        h('a', { href: provider.manageUrl, target: '_blank', rel: 'noopener noreferrer' }, `your ${store.name} account`), '.']),
     h('div', { className: 'actions' }, disconnectButton),
     message,
   );
+  store.folderUrl().then((url) => { folder.href = url; }, () => { folder.removeAttribute('href'); });
   try {
     const { name, email } = await store.account();
     who.textContent = `Connected to ${store.name} as ${[name, email && `(${email})`].filter(Boolean).join(' ')}.`;

@@ -9,8 +9,25 @@ const TOKEN_KEY = (provider) => `traktrak.token.${provider}`;
 const EARLY = 60_000; // renew a minute before the token expires
 const SIGN_IN_LIMIT = 10 * 60_000;
 
+// In the order the page offers them. `history` says where the provider keeps earlier versions;
+// `revokes` is false where the provider has no way for the app to withdraw its own access.
 export const PROVIDERS = {
-  dropbox: { name: 'Dropbox' },
+  google: {
+    name: 'Google Drive',
+    history: 'In Google Drive, right-click the file, choose File information, then Manage versions.',
+    revokes: true,
+  },
+  onedrive: {
+    name: 'OneDrive',
+    history: 'In OneDrive, right-click the file and choose Version history.',
+    revokes: false,
+    manageUrl: 'https://account.live.com/consent/Manage',
+  },
+  dropbox: {
+    name: 'Dropbox',
+    history: 'In Dropbox, open the file\'s menu and choose Version history.',
+    revokes: true,
+  },
 };
 
 export const providerName = (provider) => PROVIDERS[provider]?.name ?? provider;
