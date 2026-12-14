@@ -1,6 +1,6 @@
-# Pages to Read Later — Editions
+# TrakTrak
 
-A reading list you own: a web page we host, with your list kept as one file in your own Google Drive, OneDrive or Dropbox.
+A reading list you own ([traktrak.link](https://traktrak.link)): a web page we host, with your list kept as one file in your own Google Drive, OneDrive or Dropbox.
 
 Status: planning. The plan is in [user-storage-spec.md](user-storage-spec.md).
 

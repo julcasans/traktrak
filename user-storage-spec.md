@@ -1,10 +1,10 @@
-# Pages to Read Later — Your Storage Edition
+# TrakTrak — your reading list in your own storage
 
 Status: proposal, 2026-12-13. Replaces `editions-spec.md`, `extension-cloud-spec.md` and `local-server-spec.md`, which stay in the repository as history. Written in English to match `spec.md`.
 
 One product, kept as simple as the GitHub version:
 
-- **A web page we host** (`https://app.<domain>`): the same plain HTML, CSS and vanilla JS as `docs/`, with no build step.
+- **A web page we host** (`https://app.traktrak.link`): the same plain HTML, CSS and vanilla JS as `docs/`, with no build step.
 - **The list lives in the user's own cloud storage**: Google Drive, OneDrive or Dropbox, chosen by the user. It is the same `links.json` file as today (`spec.md` §4), in a folder the user can see, download, back up or delete without us.
 - **We never store, receive or see the list.** The browser reads and writes the file in the user's storage directly.
 
@@ -38,12 +38,12 @@ The one server piece is the **token broker** (§4.3): a stateless function that 
 ## 3. Architecture
 
 ```
-Browser ── https://app.<domain>  (static page: docs/)
+Browser ── https://app.traktrak.link  (static page: docs/)
    │
    ├── reads and writes links.json ─────────► Google Drive API / Microsoft Graph / Dropbox API
    │                                           (the user's own storage, directly from the browser)
    │
-   └── sign-in and token renewal only ──────► https://app.<domain>/auth/*  (token broker, stateless)
+   └── sign-in and token renewal only ──────► https://app.traktrak.link/auth/*  (token broker, stateless)
                                                  └─► Google / Microsoft OAuth token endpoints
 ```
 
@@ -51,6 +51,7 @@ Browser ── https://app.<domain>  (static page: docs/)
 
 - **Cloudflare Pages** serves `docs/`; **Pages Functions** on the same origin serve `/auth/*` (the broker). Same origin matters: the broker's cookie (§4.3) is then first-party, so browsers that block third-party cookies (Safari, Firefox, Chrome with protections on) still send it.
 - Free tier covers expected traffic: the page is static and the broker is called a few times per user per day.
+- **Domain:** `traktrak.link`, registered at Name.com on 2026-12-13. The app lives on `app.traktrak.link`, which can point to Cloudflare Pages with a CNAME at Name.com; the apex (`traktrak.link`) needs Cloudflare as nameserver to be served by Pages, so move the nameservers to Cloudflare if the apex carries the landing page. The apex is the verified domain for Google, Microsoft and Dropbox (§4.4).
 - Alternative with the same shape: Netlify or Vercel (static site plus functions). GitHub Pages cannot run the broker on the same origin.
 
 ### 3.2 Store adapters
@@ -69,7 +70,7 @@ Each adapter implements four operations against its API: find or create the fold
 |---|---|---|---|
 | API | Drive API (REST, CORS) | Microsoft Graph (REST, CORS) | Dropbox API v2 (REST, CORS) |
 | Scope | `drive.file` (non-sensitive) | `Files.ReadWrite.AppFolder` | App folder access type |
-| Where the file is | `My Drive/Pages to Read Later/links.json`, created by the app | `Apps/Pages to Read Later/links.json` | `Apps/Pages to Read Later/links.json` |
+| Where the file is | `My Drive/TrakTrak/links.json`, created by the app | `Apps/TrakTrak/links.json` | `Apps/TrakTrak/links.json` |
 | What the app can see | Only files it created | Only its app folder | Only its app folder |
 | Read | v2 `files.get?fields=etag` **first**, then the content (`alt=media`) | `GET …/special/approot:/links.json` (eTag), then content | `files/download` (content and `rev` in one response) |
 | Version token | v2 file `etag` | `eTag` | `rev` |
@@ -142,7 +143,7 @@ The adapters are small (about 80–120 lines each, the size of today's `store.js
 
 ### 4.1 What the user sees
 
-1. Opens `https://app.<domain>`. With no connection in this browser, the page shows three buttons: **Google Drive**, **OneDrive**, **Dropbox**, and one line: "Your list is a file in your storage. We never see it."
+1. Opens `https://app.traktrak.link`. With no connection in this browser, the page shows three buttons: **Google Drive**, **OneDrive**, **Dropbox**, and one line: "Your list is a file in your storage. We never see it."
 2. Picks one. A provider popup asks to sign in (if needed) and to allow access to the app's folder only.
 3. The page finds `links.json` in that folder, or creates it with `emptyData()`, and shows the list.
 4. In another browser or on another device, the user picks the same provider and account and sees the same list.
@@ -198,14 +199,14 @@ Unchanged from `spec.md` §5–§6, except:
 
 ## 6. Bookmarklet
 
-Unchanged (`spec.md` §7): it opens `https://app.<domain>/add.html?url=…&title=…` in a popup. The popup is on the app's origin, so it gets an access token from the broker cookie like the main page. It works the same in Chrome, Safari and Firefox, and it is the main way to save a single link.
+Unchanged (`spec.md` §7): it opens `https://app.traktrak.link/add.html?url=…&title=…` in a popup. The popup is on the app's origin, so it gets an access token from the broker cookie like the main page. It works the same in Chrome, Safari and Firefox, and it is the main way to save a single link.
 
 ## 7. Chrome extension: tab groups only
 
 The extension keeps only what a bookmarklet cannot do: read tabs and tab groups (`spec.md` §8.2). It has **no storage code and no credentials**; the hosted page writes.
 
 1. The popup offers **Save this group** and **Save all tabs**, with optional extra tags.
-2. The extension collects the tabs (`extension/tabs.js`, unchanged) and opens `https://app.<domain>/import.html` in a new tab.
+2. The extension collects the tabs (`extension/tabs.js`, unchanged) and opens `https://app.traktrak.link/import.html` in a new tab.
 3. The page asks the extension for the batch through `chrome.runtime.sendMessage(<extension id>, …)`; the manifest's `externally_connectable` allows only the app origin.
 4. The page saves the batch in one write (`importItems`, duplicates skipped) and replies with the summary.
 5. Only after that reply does the extension ask "Close saved tabs?" (`spec.md` D12: a failure never loses tabs).
@@ -258,7 +259,7 @@ Running costs: domain (about €1 a month), Cloudflare free tier, free provider 
    Not covered: OneDrive work or school accounts, and our own OAuth clients and narrower scopes (`Files.ReadWrite.AppFolder`). Neither should change how the APIs evaluate `If-Match`, but that is not verified: rerun `spike/` with them once the app registrations exist (§4.4). The Drive and OneDrive behaviour remains undocumented, so the write log stays (S10).
 2. **Paid features:** which ones, and how a licence is checked without accounts of our own (for example a signed licence key from a merchant of record such as Polar or Lemon Squeezy).
 3. **Licence of the code:** open source (AGPL-3.0 or MIT) or closed.
-4. **Name and domain.**
+4. ~~Name and domain~~ **Settled 2026-12-14:** **TrakTrak**, at `traktrak.link` (app on `app.traktrak.link`).
 
 ---
 
