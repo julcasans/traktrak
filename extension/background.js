@@ -1,17 +1,6 @@
-const MENU = 'save-to-reading-list';
+import { answer } from './messages.js';
 
-chrome.runtime.onInstalled.addListener(() => {
-  chrome.contextMenus.create({ id: MENU, title: 'Save to reading list', contexts: ['page', 'link'] });
-});
-
-chrome.contextMenus.onClicked.addListener((info, tab) => {
-  if (info.menuItemId !== MENU) return;
-  const isLink = Boolean(info.linkUrl);
-  const params = new URLSearchParams({
-    url: isLink ? info.linkUrl : (info.pageUrl ?? tab?.url ?? ''),
-    // Chrome does not expose a link's text, so use the selection or leave it blank.
-    title: isLink ? (info.selectionText ?? '') : (tab?.title ?? ''),
-    window: '1',
-  });
-  chrome.windows.create({ url: `popup.html?${params}`, type: 'popup', width: 440, height: 700 });
+chrome.runtime.onMessageExternal.addListener((message, sender, reply) => {
+  answer(message, sender).then(reply, (error) => reply({ error: error.message }));
+  return true; // the reply comes later
 });

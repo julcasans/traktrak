@@ -1,7 +1,5 @@
-body { width: 26rem; max-width: 100%; font-size: 0.9rem; }
+body { width: 22rem; max-width: 100%; font-size: 0.9rem; }
 main { padding: 0.9rem 1rem; }
 h1 { font-size: 1.1rem; margin: 0 0 0.75rem; }
-h2 { font-size: 0.95rem; margin: 0 0 0.5rem; }
-#bulk, #settings-panel { border-block-start: 1px solid var(--line); margin-block-start: 1rem; padding-block-start: 0.75rem; }
-#bulk .actions { justify-content: flex-start; }
-summary { cursor: pointer; margin-block-end: 0.6rem; }
+.actions { justify-content: flex-start; }
+.hint { margin-block: 0.5rem 0; }

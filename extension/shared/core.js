@@ -161,6 +161,7 @@ export function deleteLink(data, id) {
 
 // Bulk import (spec §8.2). Duplicates are skipped; non-web pages are ignored.
 // `listed` holds the keys of every item that is now in the list (saved or duplicate).
+// An item may carry `id` and `addedAt`, so a saved import can be applied again with the same result.
 export function importItems(data, items, extraTags = []) {
   const known = new Set(data.links.map((l) => normalizeUrl(l.url)));
   let saved = 0;
@@ -173,7 +174,7 @@ export function importItems(data, items, extraTags = []) {
     listed.push(item.key);
     if (known.has(url)) { skipped++; continue; }
     known.add(url);
-    data.links.push(buildLink(data, url, { title: item.title, category: item.category, tags: extraTags }));
+    data.links.push(buildLink(data, url, { id: item.id, addedAt: item.addedAt, title: item.title, category: item.category, tags: extraTags }));
     saved++;
   }
   return { saved, skipped, ignored, listed };

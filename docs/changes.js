@@ -5,7 +5,7 @@
 // Applying a description twice gives the same list as applying it once. `repair` marks a second
 // application: a change whose effect is already there then changes nothing instead of failing.
 import {
-  DuplicateError, addLink, updateLink, setArchived, deleteLink, mergeData,
+  DuplicateError, addLink, updateLink, setArchived, deleteLink, mergeData, importItems,
   createCategory, renameCategory, mergeCategory, deleteCategory, renameTag, findCategory,
 } from './core.js';
 import { snapshot, diffTaxonomy, revertTaxonomy, revertArchive } from './undo.js';
@@ -44,6 +44,9 @@ const OPS = {
     return deleteLink(data, id);
   },
   merge: (data, { list }) => mergeData(data, list),
+  // Tabs from the extension (user-storage-spec.md §7). items: [{ key, url, title, category, id, addedAt }].
+  // A second application finds every URL already saved and changes nothing.
+  import: (data, { items, tags }) => importItems(data, items, tags),
   createCategory: (data, { name }, repair) => {
     if (repair && findCategory(data, name)) return null;
     return createCategory(data, name);

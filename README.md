@@ -11,6 +11,7 @@ This project starts from the code of a personal, GitHub-hosted version of the ap
 | Document | What it covers |
 |---|---|
 | [user-storage-spec.md](user-storage-spec.md) | The product: hosted page, storage adapters, token broker, extension, order of work |
+| [chrome-web-store.md](chrome-web-store.md) | The extension's store listing: texts, permission justifications, privacy answers, how to publish |
 | [dropbox-spec.md](dropbox-spec.md) | Guide: creating the Dropbox app, its keys, and how the page, the token broker and Dropbox talk |
 | [google-drive-spec.md](google-drive-spec.md) | Guide: the Google Cloud project and OAuth client, their keys, and the Drive flows |
 | [onedrive-spec.md](onedrive-spec.md) | Guide: the Microsoft Entra app registration, its keys, and the OneDrive flows |
@@ -21,13 +22,15 @@ This project starts from the code of a personal, GitHub-hosted version of the ap
 
 - `docs/` — the web UI: plain HTML, CSS and vanilla JS modules, no build step.
 - `functions/auth/` — the token broker (a Cloudflare Pages Function).
-- `extension/` — Chrome extension (Manifest V3). `extension/shared/` holds copies of shared files from `docs/`.
+- `extension/` — Chrome extension (Manifest V3): saves tab groups through the hosted page, with no storage code of its own. `extension/shared/` holds copies of shared files from `docs/`.
 - `tests/` — unit tests for the shared modules.
 - `scripts/sync-shared.sh` — copies the shared files into `extension/shared/`.
+- `scripts/pack-extension.sh` — builds the Chrome Web Store zip in `dist/` ([chrome-web-store.md](chrome-web-store.md)).
 
 ## Develop
 
 - Test: `node --test tests/*.test.mjs`
 - Run the page and the token broker together: `node scripts/dev.mjs`, then open http://localhost:8788 (use `localhost`, not `127.0.0.1`). Copy `.dev.vars.example` to `.dev.vars` and fill it in for the providers you want to try; §4–5 of [dropbox-spec.md](dropbox-spec.md), [google-drive-spec.md](google-drive-spec.md) and [onedrive-spec.md](onedrive-spec.md) explain where each value comes from. A provider without keys shows "not set up on this server" when chosen. The broker is loaded when the server starts: restart it after editing `functions/`.
 - Deploy: Cloudflare Pages with `wrangler.toml` (static `docs/`, broker in `functions/`); set the same variables as encrypted environment variables.
-- After editing `docs/core.js` or `base.css`, run `scripts/sync-shared.sh`. The extension keeps its own GitHub `store.js` and `ui.js` until its rework (spec §7).
+- After editing `docs/core.js` or `base.css`, run `scripts/sync-shared.sh`.
+- Extension: load `extension/` unpacked in `chrome://extensions` (Developer mode). An unpacked copy opens the dev server (`http://localhost:8788`) instead of `app.traktrak.link`.

@@ -2,26 +2,21 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Save to reading list</title>
+  <title>Save tabs to TrakTrak</title>
   <link rel="stylesheet" href="shared/base.css">
   <link rel="stylesheet" href="extension.css">
   <script type="module" src="popup.js"></script>
 </head>
 <body>
 <main>
-  <h1>Save to reading list</h1>
-  <div id="add"></div>
-  <section id="bulk">
-    <h2>Save many tabs</h2>
-    <div class="actions">
-      <button type="button" id="save-group">Save this group</button>
-      <button type="button" id="save-all">Save all tabs</button>
-    </div>
-  </section>
-  <details id="settings-panel">
-    <summary>Settings</summary>
-    <div id="settings"></div>
-  </details>
+  <h1>Save tabs to your reading list</h1>
+  <div class="actions">
+    <button type="button" id="save-group">Save this group</button>
+    <button type="button" id="save-all" class="primary">Save all tabs</button>
+  </div>
+  <p class="status" id="message" role="status"></p>
+  <p class="hint">Your reading list opens in a new tab to save them. You choose tags there, and whether to close the saved tabs.</p>
+  <p class="hint">To save one page, use the <a href="#" id="bookmarklet">bookmarklet</a>.</p>
 </main>
 </body>
 </html>

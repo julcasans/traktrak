@@ -206,13 +206,13 @@ Unchanged (`spec.md` §7): it opens `https://app.traktrak.link/add.html?url=…&
 
 The extension keeps only what a bookmarklet cannot do: read tabs and tab groups (`spec.md` §8.2). It has **no storage code and no credentials**; the hosted page writes.
 
-1. The popup offers **Save this group** and **Save all tabs**, with optional extra tags.
-2. The extension collects the tabs (`extension/tabs.js`, unchanged) and opens `https://app.traktrak.link/import.html` in a new tab.
-3. The page asks the extension for the batch through `chrome.runtime.sendMessage(<extension id>, …)`; the manifest's `externally_connectable` allows only the app origin.
-4. The page saves the batch in one write (`importItems`, duplicates skipped) and replies with the summary.
-5. Only after that reply does the extension ask "Close saved tabs?" (`spec.md` D12: a failure never loses tabs).
+1. The popup offers **Save this group** and **Save all tabs**.
+2. The extension collects the tabs (`extension/tabs.js`, unchanged), keeps them as a batch in `chrome.storage.session` (the service worker may stop meanwhile; batches expire after an hour) and opens `https://app.traktrak.link/import.html?ext=<extension id>&batch=<batch id>` in a new tab.
+3. The page asks the extension for the batch through `chrome.runtime.sendMessage(<extension id>, …)`; the manifest's `externally_connectable` allows only the app origin, and the service worker checks the sender's origin again. The page shows the tabs and a tag field with the list's tags as suggestions (here rather than in the popup, which cannot read the list).
+4. The page saves the batch in one write (`importItems`, duplicates skipped) as a serializable change (`{ op: "import", items, tags }`, §3.2.1).
+5. Only after that write does the page ask "Close saved tabs?"; on yes it first waits for the check after writing (§3.2.1, which saves the batch again if another browser overwrote it), then asks the extension to close them, and the extension closes only tabs of that batch that still show the page that was saved (`spec.md` D12: a failure never loses tabs). The question is on the page because that is where the user is looking; the extension still closes nothing it was not told was saved.
 
-Removed: the single-tab add form, the context menu and `extension/storage.js`. Permissions: `tabs`, `tabGroups`; no host permissions. Distributed through the Chrome Web Store ($5 once); Edge, Brave and other Chromium browsers can install it from there.
+Removed: the single-tab add form, the context menu and `extension/storage.js`. Permissions: `tabs`, `tabGroups`, `storage` (for `chrome.storage.session` only); no host permissions. An unpacked copy also talks to the local dev server (`http://localhost:8788`); `scripts/pack-extension.sh` takes that address out of the store copy's manifest. The listing text and the permission justifications are in `chrome-web-store.md`. Distributed through the Chrome Web Store ($5 once); Edge, Brave and other Chromium browsers can install it from there.
 
 ---
 
@@ -288,9 +288,9 @@ Running costs: domain (about €1 a month), Cloudflare free tier, free provider 
 | `docs/store.js` | GitHub code becomes three adapters plus a `createStore(connection)` dispatcher; same `load`/`commit`/`test`; `DEFAULTS` removed. `commit` adds the write ID to `writes`; `save(change)` keeps the outbox and `check()` is the check after writing (§3.2.1) |
 | `docs/settings.js`, `mountSettings` in `ui.js`, token checks in `app.js` and `add.js` | Connection state and panel (§4.1) |
 | New `docs/auth.js` | OAuth helper: popup, PKCE, `state`, access tokens from the broker |
-| New `docs/import.html` | Receives batches from the extension (§7) |
+| New `docs/import.html`, `import.js`, `extension.js` | Receives batches from the extension (§7) |
 | New `functions/auth/[[path]].js` | The token broker (§4.3) |
-| `extension/` | Popup with the two bulk actions; messaging to the page; `storage.js`, single-tab form and context menu removed; manifest permissions reduced |
+| `extension/` | Popup with the two bulk actions; messaging to the page; `storage.js`, single-tab form and context menu removed; manifest permissions reduced. Only `core.js` and `base.css` are still copied into `extension/shared/` |
 | `docs/help.html`, `README.md` | Rewritten for providers instead of GitHub tokens |
 | `editions-spec.md`, `extension-cloud-spec.md`, `local-server-spec.md` | Marked as superseded by this spec |
 
@@ -299,6 +299,6 @@ Running costs: domain (about €1 a month), Cloudflare free tier, free provider 
 1. ~~**Spike**~~ (done 2026-12-14, results in §12): read, conditional write and conflict on each provider from a test page on the app's origin, with real tokens; settle open question 1. Also overwrite a change on purpose (a write with conditional checks turned off) and check that the write log repairs it.
 2. **Broker and Dropbox adapter** (code done 2026-12-14; not yet run against a real Dropbox app): the full path on the provider with the simplest API; the existing UI running on it. `functions/auth/[[path]].js`, `docs/auth.js`, the Dropbox adapter in `docs/store.js`, the connection panel, and `scripts/dev.mjs` to run page and broker locally. Commits already add their ID to `writes`; the outbox and the check after writing are left for step 3, since Dropbox documents its conditional write.
 3. **OneDrive and Google Drive adapters** (code done 2026-12-14; not yet run against real Google and Microsoft apps, which need the registrations of §4.4), the outbox and check after writing (§3.2.1, with the serializable changes of §14), Export and Import in the connection panel, import from the GitHub file (the same Import). Tested with fakes of the three APIs, and in the browser with an in-page fake of Drive, including an overwrite repaired by the check.
-4. **Extension rework** (§7) and Chrome Web Store listing.
+4. **Extension rework** (§7) and Chrome Web Store listing (code done 2026-12-14; tested with fakes of Chrome's APIs, and in the browser with an in-page fake of the extension and Dropbox, including an overwrite repaired before the tabs close; not yet loaded in a real Chrome against a real provider). New `docs/import.html`, `docs/import.js` and `docs/extension.js`; the extension is the two buttons, `batches.js`, `messages.js` and icons. The listing is prepared in `chrome-web-store.md` and the package by `scripts/pack-extension.sh`; publishing needs the developer account, the privacy policy of step 5 and screenshots.
 5. **Launch:** domain, privacy policy, Google brand verification, Dropbox production status, Microsoft publisher verification, donations link.
 6. **Paid features**, once chosen.

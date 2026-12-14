@@ -1,0 +1,61 @@
+// The page's side of the Chrome extension (user-storage-spec.md §7). The extension collects the
+// tabs and opens import.html?ext=<extension id>&batch=<batch id>; the page asks it for the batch,
+// saves it, and asks it to close the tabs that are now in the list. The extension answers only
+// this origin (its manifest's externally_connectable) and holds no credentials.
+
+const EXTENSION_ID = /^[a-p]{32}$/; // how Chrome writes extension IDs
+const BATCH_ID = /^[0-9a-f-]{36}$/; // crypto.randomUUID()
+export const MAX_TABS = 2000;
+
+export class ExtensionError extends Error {
+  constructor(message, code = '') {
+    super(message);
+    this.name = 'ExtensionError';
+    this.code = code;
+  }
+}
+
+// `params` are the page's search parameters. Null when the page was not opened by the extension
+// or the browser cannot talk to extensions (Safari, Firefox).
+export function extensionLink(params, runtime = globalThis.chrome?.runtime) {
+  const ext = params.get('ext') ?? '';
+  const batch = params.get('batch') ?? '';
+  if (!EXTENSION_ID.test(ext) || !BATCH_ID.test(batch) || typeof runtime?.sendMessage !== 'function') return null;
+
+  const ask = (message) => new Promise((resolve, reject) => {
+    runtime.sendMessage(ext, { ...message, batch }, (reply) => {
+      if (runtime.lastError || !reply) {
+        reject(new ExtensionError('The TrakTrak extension did not answer. Check that it is installed and turned on, then start again from it.', 'silent'));
+      } else if (reply.error) {
+        reject(new ExtensionError(reply.error === 'gone'
+          ? 'These tabs are no longer waiting to be saved: they were saved already, or it has been more than an hour. Start again from the extension.'
+          : reply.error, reply.error));
+      } else {
+        resolve(reply);
+      }
+    });
+  });
+
+  return {
+    // { items: [{ key, url, title, category }], scope: "group" | "all" }
+    async batch() {
+      const reply = await ask({ type: 'batch' });
+      return { items: cleanItems(reply.items), scope: reply.scope === 'group' ? 'group' : 'all' };
+    },
+    // Closes the listed tabs that still show the page that was saved. Returns how many it closed.
+    async close(listed) {
+      return (await ask({ type: 'close', listed })).closed ?? 0;
+    },
+    // The tabs stay open; the extension forgets the batch.
+    keep: () => ask({ type: 'keep' }).catch(() => {}),
+  };
+}
+
+// The extension is trusted to send tabs, but only plain values of the expected kinds get through.
+export function cleanItems(items) {
+  if (!Array.isArray(items)) throw new ExtensionError('The extension sent something that is not a list of tabs.');
+  if (items.length > MAX_TABS) throw new ExtensionError(`That is more than ${MAX_TABS} tabs. Save fewer at a time.`);
+  return items
+    .filter((i) => i && Number.isInteger(i.key) && typeof i.url === 'string')
+    .map((i) => ({ key: i.key, url: i.url, title: String(i.title ?? ''), category: String(i.category ?? '') }));
+}

@@ -25,6 +25,11 @@ const CHANGES = [
   { op: 'deleteCategory', name: 'Empty' },
   { op: 'renameTag', from: 'js', to: 'JavaScript' },
   { op: 'mergeTag', from: 'css', into: 'js' },
+  { op: 'import', tags: ['later'], items: [
+    { key: 1, url: 'https://a.com', title: 'A again', category: 'Work', id: 'i1', addedAt: '2026-04-01T00:00:00Z' },
+    { key: 2, url: 'https://d.com', title: 'D', category: 'Work', id: 'i2', addedAt: '2026-04-01T00:00:00Z' },
+    { key: 3, url: 'chrome://newtab', title: 'New tab', category: 'Inbox', id: 'i3', addedAt: '2026-04-01T00:00:00Z' },
+  ] },
   { op: 'merge', list: { version: 1, categories: ['Inbox', 'Imported'], links: [{ id: 'z1', url: 'https://z.com', title: 'Z', category: 'Imported', tags: [], note: '', addedAt: '2025-01-01T00:00:00Z', archivedAt: null }] } },
 ];
 
@@ -98,4 +103,13 @@ test('mergeData adds new links with their dates, skips saved ones, and keeps IDs
   assert.equal(data.writes, undefined);
   assert.equal(incoming.links[0].id, 'a1', 'the imported file is not changed');
   assert.throws(() => core.mergeData(data, { version: 2 }), /version 1/);
+});
+
+test('import saves new tabs once, under their group, and reports what is in the list', () => {
+  const data = sample();
+  const change = CHANGES.find((c) => c.op === 'import');
+  assert.deepEqual(applyChange(data, change), { saved: 1, skipped: 1, ignored: 1, listed: [1, 2] });
+  const d = data.links.find((l) => l.url === 'https://d.com/');
+  assert.deepEqual([d.id, d.category, d.tags, d.addedAt], ['i2', 'Work', ['later'], '2026-04-01T00:00:00Z']);
+  assert.deepEqual(applyChange(data, change, { repair: true }), { saved: 0, skipped: 2, ignored: 1, listed: [1, 2] });
 });
