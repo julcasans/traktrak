@@ -186,7 +186,7 @@ Exactly as in `dropbox-spec.md` §7, with `onedrive` in the path (`/auth/onedriv
 
 ## 8. When something goes wrong
 
-Microsoft's sign-in errors carry an `AADSTS` code; search it on <https://login.microsoftonline.com/error> for details.
+Microsoft's sign-in errors carry an `AADSTS` code; search it on <https://login.microsoftonline.com/error> for details. The sign-in window only says "OneDrive did not complete the sign-in": the code is in the server's log, on a line that starts with `[auth] onedrive` (the `node scripts/dev.mjs` terminal locally; `wrangler pages deployment tail` in production).
 
 | Symptom | Likely cause | Fix |
 |---|---|---|

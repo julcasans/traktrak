@@ -76,7 +76,8 @@ test('callback exchanges the code with the verifier and secret, and keeps the re
   assert.ok(!JSON.stringify(data).includes('a1'), 'no token in the page');
 });
 
-test('callback refuses a wrong state, a missing cookie and a denial', async () => {
+test('callback refuses a wrong state, a missing cookie and a denial', async (t) => {
+  t.mock.method(console, 'warn', () => {});
   const started = await handle(get('/auth/dropbox/start'), env);
   const pending = cookiesOf(started).tt_pending.value;
   const state = new URL(started.headers.get('Location')).searchParams.get('state');
@@ -91,6 +92,38 @@ test('callback refuses a wrong state, a missing cookie and a denial', async () =
     assert.equal((await pageData(done)).ok, false);
     assert.equal(cookiesOf(done).tt_dropbox, undefined);
   }
+});
+
+test('failures are logged with the provider\'s reason, and no code, token or secret', async (t) => {
+  const warn = t.mock.method(console, 'warn', () => {});
+  const logged = () => warn.mock.calls.at(-1).arguments.join(' ');
+  const started = await handle(get('/auth/onedrive/start'), env);
+  const pending = cookiesOf(started).tt_pending.value;
+  const state = new URL(started.headers.get('Location')).searchParams.get('state');
+
+  // Microsoft refuses the app's secret when the code is exchanged.
+  const refused = async () => json(401, {
+    error: 'invalid_client',
+    error_description: 'AADSTS7000215: Invalid client secret provided.\r\nTrace ID: 1\r\nCorrelation ID: 2',
+  });
+  const done = await handle(get(`/auth/onedrive/callback?code=c0de&state=${state}`, { tt_pending: pending }), env, refused);
+  assert.equal((await pageData(done)).error, 'OneDrive did not complete the sign-in.');
+  assert.equal(logged(), '[auth] onedrive code exchange: HTTP 401 invalid_client AADSTS7000215: Invalid client secret provided.');
+  for (const secret of ['c0de', 'msecret', pending]) assert.ok(!logged().includes(secret), secret);
+
+  // The provider sends an error back instead of a code.
+  await handle(get(`/auth/onedrive/callback?error=invalid_request&error_description=AADSTS50011%3A%20bad%0Aredirect&state=${state}`, { tt_pending: pending }), env);
+  assert.equal(logged(), '[auth] onedrive callback: the provider returned invalid_request AADSTS50011: bad');
+
+  // No pending cookie, as when the sign-in starts on 127.0.0.1 and comes back to localhost.
+  await handle(get(`/auth/onedrive/callback?code=c0de&state=${state}`), env);
+  assert.match(logged(), /^\[auth\] onedrive callback: no pending sign-in cookie/);
+
+  // A renewal that fails.
+  const { refresh } = await signIn('', 'onedrive');
+  await handle(post('/auth/onedrive/token', { tt_onedrive: refresh }), env, async () => json(400, { error: 'invalid_grant', error_description: 'AADSTS70000: expired' }));
+  assert.equal(logged(), '[auth] onedrive renewal: HTTP 400 invalid_grant AADSTS70000: expired');
+  assert.ok(!logged().includes('r1'));
 });
 
 test('the return path stays on this site', async () => {
@@ -114,7 +147,8 @@ test('token renews the access token from the cookie and renews the cookie', asyn
   assert.equal(response.headers.get('Cache-Control'), 'no-store');
 });
 
-test('token: other origins, no cookie, a revoked grant and an unreachable provider', async () => {
+test('token: other origins, no cookie, a revoked grant and an unreachable provider', async (t) => {
+  t.mock.method(console, 'warn', () => {});
   const { refresh } = await signIn();
   const ok = async () => json(200, { access_token: 'a2', expires_in: 1 });
   assert.equal((await handle(post('/auth/dropbox/token', { tt_dropbox: refresh }, 'https://evil.example'), env, ok)).status, 403);

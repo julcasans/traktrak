@@ -179,6 +179,20 @@ if (r.mode === 'page') {
   });
 }
 
+// Why a sign-in or a renewal failed, in the server's log (the dev.mjs terminal, or
+// `wrangler pages deployment tail` in production): the provider's error code and the first line
+// of its description, never a code, token or secret. The pages only say "did not complete".
+const clean = (text) => String(text ?? '').split(/\r?\n/)[0].replace(/[\x00-\x1f\x7f]/g, ' ').slice(0, 300);
+function logFailure(provider, step, detail) {
+  console.warn(`[auth] ${provider} ${step}: ${detail}`);
+}
+const describeAnswer = (answer) => {
+  if (answer.unreachable) return 'the provider could not be reached';
+  const { error, error_description: description } = answer.body;
+  return [`HTTP ${answer.status}`, error ? clean(typeof error === 'string' ? error : JSON.stringify(error)) : null, description ? clean(description) : null]
+    .filter(Boolean).join(' ');
+};
+
 // Only same-origin paths, so the broker cannot be used to redirect elsewhere.
 const safeReturn = (path) => (typeof path === 'string' && /^\/(?![/\\])/.test(path) ? path : '/');
 
@@ -236,9 +250,14 @@ async function callback(request, env, provider, config, fetchFn) {
   const fail = (error) => callbackPage({ ...result, ok: false, error }, cookies);
 
   if (!pending || pending.provider !== provider || pending.state !== url.searchParams.get('state')) {
+    logFailure(provider, 'callback', !pending
+      ? 'no pending sign-in cookie (expired, or started on another host such as 127.0.0.1)'
+      : 'the state does not match the sign-in that was started');
     return fail('The sign-in could not be completed (it expired or was started elsewhere).');
   }
   if (url.searchParams.get('error')) {
+    logFailure(provider, 'callback', ['the provider returned', clean(url.searchParams.get('error')),
+      clean(url.searchParams.get('error_description'))].filter(Boolean).join(' '));
     return fail(url.searchParams.get('error') === 'access_denied'
       ? `Access to ${config.name} was not allowed.`
       : `${config.name} did not complete the sign-in.`);
@@ -250,6 +269,7 @@ async function callback(request, env, provider, config, fetchFn) {
     code_verifier: pending.verifier,
   });
   if (!exchange.ok || !exchange.body.refresh_token) {
+    logFailure(provider, 'code exchange', exchange.ok ? 'the answer has no refresh token' : describeAnswer(exchange));
     return fail(exchange.unreachable ? `${config.name} could not be reached.` : `${config.name} did not complete the sign-in.`);
   }
   cookies.push(setCookie(TOKEN_COOKIE(provider), await seal(env, provider, { refresh: exchange.body.refresh_token }), TOKEN_SECONDS));
@@ -261,6 +281,7 @@ async function refresh(request, env, provider, config, fetchFn) {
   const saved = await unseal(env, provider, readCookie(request, TOKEN_COOKIE(provider)));
   if (!saved?.refresh) return { status: 401, error: 'not_connected' };
   const renewed = await tokenRequest(fetchFn, config, env, { grant_type: 'refresh_token', refresh_token: saved.refresh });
+  if (!renewed.ok || !renewed.body.access_token) logFailure(provider, 'renewal', describeAnswer(renewed));
   if (renewed.unreachable) return { status: 502, error: 'provider_unreachable' };
   if (renewed.status === 400 || renewed.status === 401) {
     // The provider refused our app's own credentials (a wrong or expired secret), not the user's
