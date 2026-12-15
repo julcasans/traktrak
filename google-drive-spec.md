@@ -74,7 +74,7 @@ Open **Google Auth Platform** (<https://console.cloud.google.com/auth/overview>)
 | **Contact information** | Your email address |
 | **Finish** | Accept the user data policy and click **Create** |
 
-Then, under **Branding**, the optional fields for now, required before launch (§4.5): app logo, application home page `https://traktrak.link`, privacy policy `https://traktrak.link/privacy`, and **Authorised domains** → `traktrak.link`.
+Then, under **Branding**, the optional fields for now, required before launch (§4.5): app logo (`site/logo/traktrak-120.png`), application home page `https://traktrak.link`, privacy policy `https://traktrak.link/privacy`, terms `https://traktrak.link/terms`, and **Authorised domains** → `traktrak.link`.
 
 ### 4.3 Data Access: the scope
 
@@ -195,12 +195,15 @@ Exactly as in `dropbox-spec.md` §7, with `google` in the path (`/auth/google/st
 
 ## 9. Checklist
 
-- [ ] Project created; **Google Drive API enabled** (§4.1)
-- [ ] Google Auth Platform: app name, support email, **External**, contact (§4.2)
+- [x] Project created (§4.1)
+- [ ] **Google Drive API enabled** (§4.1): shown by the first saved link
+- [x] Google Auth Platform: app name, support email, **External**, contact (§4.2)
 - [ ] Data Access: `drive.file` only (§4.3)
-- [ ] Client: Web application, both redirect URIs; **secret copied** (§4.4)
-- [ ] Test users added (§4.5)
-- [ ] `.dev.vars` filled in, server restarted; connect, add a link, see `TrakTrak/links.json` in Drive
+- [x] Client: Web application, the `localhost:8788` redirect URI; **secret copied** (§4.4)
+- [ ] The `app.traktrak.link` redirect URI (§4.4): check before deploying
+- [x] Test users added, at least the owner (§4.5)
+- [x] `.dev.vars` filled in, server restarted; sign-in works
+- [ ] Add a link, see `TrakTrak/links.json` in Drive
 - [ ] Rerun `spike/` with this client and `drive.file` (`user-storage-spec.md` §12: not yet verified with our own client)
 - [ ] Before launch: branding, privacy policy, Search Console domain, **Publish app**, brand verification, Cloudflare variables (§4.2, §4.5, §5)
 

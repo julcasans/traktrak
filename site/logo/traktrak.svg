@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <!-- Source of the PNGs: for s in 16 32 48 128; do rsvg-convert -w $s -h $s icon.svg -o $s.png; done -->
+  <defs>
+    <linearGradient id="stripe" x1="0" x2="1">
+      <stop offset="0" stop-color="#e2407f"/><stop offset="0.25" stop-color="#f2b53a"/>
+      <stop offset="0.5" stop-color="#4fc58a"/><stop offset="0.75" stop-color="#3fa3d6"/><stop offset="1" stop-color="#8b5bd6"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="#b3165f"/>
+  <path d="M40 24h48a6 6 0 0 1 6 6v76l-30-20-30 20V30a6 6 0 0 1 6-6z" fill="#fff"/>
+  <rect x="34" y="34" width="60" height="9" fill="url(#stripe)"/>
+</svg>

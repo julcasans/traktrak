@@ -2,7 +2,7 @@ import { INBOX, allTags, matches, normalizeUrl, now } from './core.js';
 import { applyChange } from './changes.js';
 import { connectedStore, CHECK_AFTER } from './store.js';
 import { onConnectionChange } from './auth.js';
-import { h, field, options, sortedCategories, categoryPicker, tagInput, status, say, mountSettings, connectChoices } from './ui.js';
+import { h, field, options, sortedCategories, categoryPicker, tagInput, status, say, mountSettings, connectChoices, DONATE_URL } from './ui.js';
 import { morphCategory, morphList } from './motion.js';
 import { parseRoute, routeHash, pickCategory, countByCategory, narrowingTags, displayTitle, categoryHue, countByTag, tagHue, matchesTags } from './view.js';
 
@@ -794,6 +794,8 @@ onConnectionChange(() => { data = null; reload(); });
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && !unsaved && !document.querySelector('dialog[open]')) reload();
 });
+
+$('donate').href = DONATE_URL;
 
 if (window.top === window) {
   reload();

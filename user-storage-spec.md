@@ -174,7 +174,7 @@ A stateless function at `/auth/*` on the same origin. It exists only because Goo
 
 - **Refresh token in a cookie, not in JavaScript:** encrypted with a key held by the function (AES-GCM), `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/auth`, one per provider. The function keeps nothing between requests. Script on the page, including an injected one, only ever sees access tokens, which expire within an hour.
 - **Access tokens** live in memory and `sessionStorage` of the page; the page asks `/auth/:provider/token` when one is about to expire. No user action.
-- **What the broker sees:** OAuth codes and tokens in transit, never the list. Tokens are limited to the app's own folder (§3.2). Logs record provider, status and timing only.
+- **What the broker sees:** OAuth codes and tokens in transit, never the list. Tokens are limited to the app's own folder (§3.2). Failures are logged with the provider, the step, the status and the first line of the provider's message, with email addresses removed.
 - **Dropbox** works without the broker (PKCE public client with an offline refresh token). It goes through the broker anyway, so all three keep the refresh token in the same `HttpOnly` cookie instead of in `localStorage`.
 - **CSRF:** `POST` endpoints check `Origin` equals the app origin; the callback checks `state` and the PKCE verifier.
 - **Lifetime:** Google refresh tokens last until revoked or unused for 6 months; Microsoft's for confidential web apps last 90 days and extend with use; Dropbox's until revoked. A user who comes back after a long break reconnects with one click.
@@ -219,7 +219,7 @@ Removed: the single-tab add form, the context menu and `extension/storage.js`. P
 ## 8. Free, donations and paid
 
 - **Free:** everything in this spec.
-- **Donations:** a link in the page footer and Settings (GitHub Sponsors, Ko-fi or similar).
+- **Donations:** Ko-fi, linked from the page footer, Settings and the public site, with no pop-ups (`launch-plan.md` L3). The address is `DONATE_URL` in `docs/ui.js`, repeated in the pages of `site/`.
 - **Paid version with more features:** which features is open (§12). Constraint to keep: paid features must not move the list out of the user's storage (P1, P2). A feature that needs a server (for example public collections) is designed so the server publishes only what the user chooses to make public.
 
 Running costs: domain (about €1 a month), Cloudflare free tier, free provider registrations, Chrome Web Store $5 once. No per-user cost, because we store nothing.
@@ -259,7 +259,7 @@ Running costs: domain (about €1 a month), Cloudflare free tier, free provider 
 
    Not covered: OneDrive work or school accounts, and our own OAuth clients and narrower scopes (`Files.ReadWrite.AppFolder`). Neither should change how the APIs evaluate `If-Match`, but that is not verified: rerun `spike/` with them once the app registrations exist (§4.4). The Drive and OneDrive behaviour remains undocumented, so the write log stays (S10).
 2. **Paid features:** which ones, and how a licence is checked without accounts of our own (for example a signed licence key from a merchant of record such as Polar or Lemon Squeezy).
-3. **Licence of the code:** open source (AGPL-3.0 or MIT) or closed.
+3. ~~Licence of the code~~ **Settled 2026-12-15** (owner to confirm before the first push): FSL-1.1-ALv2, in `LICENSE`. Source available, not open source (`launch-plan.md` L5).
 4. ~~Name and domain~~ **Settled 2026-12-14:** **TrakTrak**, at `traktrak.link` (app on `app.traktrak.link`).
 
 ---
@@ -300,5 +300,5 @@ Running costs: domain (about €1 a month), Cloudflare free tier, free provider 
 2. **Broker and Dropbox adapter** (code done 2026-12-14; not yet run against a real Dropbox app): the full path on the provider with the simplest API; the existing UI running on it. `functions/auth/[[path]].js`, `docs/auth.js`, the Dropbox adapter in `docs/store.js`, the connection panel, and `scripts/dev.mjs` to run page and broker locally. Commits already add their ID to `writes`; the outbox and the check after writing are left for step 3, since Dropbox documents its conditional write.
 3. **OneDrive and Google Drive adapters** (code done 2026-12-14; not yet run against real Google and Microsoft apps, which need the registrations of §4.4), the outbox and check after writing (§3.2.1, with the serializable changes of §14), Export and Import in the connection panel, import from the GitHub file (the same Import). Tested with fakes of the three APIs, and in the browser with an in-page fake of Drive, including an overwrite repaired by the check.
 4. **Extension rework** (§7) and Chrome Web Store listing (code done 2026-12-14; tested with fakes of Chrome's APIs, and in the browser with an in-page fake of the extension and Dropbox, including an overwrite repaired before the tabs close; not yet loaded in a real Chrome against a real provider). New `docs/import.html`, `docs/import.js` and `docs/extension.js`; the extension is the two buttons, `batches.js`, `messages.js` and icons. The listing is prepared in `chrome-web-store.md` and the package by `scripts/pack-extension.sh`; publishing needs the developer account, the privacy policy of step 5 and screenshots.
-5. **Launch:** domain, privacy policy, Google brand verification, Dropbox production status, Microsoft publisher verification, donations link.
+5. **Launch** (the working plan, with what is done, is `launch-plan.md`): domain, privacy policy, Google brand verification, Dropbox production status, Microsoft publisher verification, donations link.
 6. **Paid features**, once chosen.

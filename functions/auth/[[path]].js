@@ -130,7 +130,14 @@ const setCookie = (name, value, seconds) => `${name}=${value}; Max-Age=${seconds
 const clearCookie = (name) => setCookie(name, '', 0);
 
 function respond(status, body, { cookies = [], headers = {} } = {}) {
-  const out = new Headers({ 'Cache-Control': 'no-store', ...headers });
+  // docs/_headers does not apply to a function's answers, so they carry their own.
+  const out = new Headers({
+    'Cache-Control': 'no-store',
+    'Strict-Transport-Security': 'max-age=31536000',
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'no-referrer',
+    ...headers,
+  });
   for (const cookie of cookies) out.append('Set-Cookie', cookie);
   if (body !== null && typeof body === 'object') {
     out.set('Content-Type', 'application/json');
@@ -181,8 +188,9 @@ if (r.mode === 'page') {
 
 // Why a sign-in or a renewal failed, in the server's log (the dev.mjs terminal, or
 // `wrangler pages deployment tail` in production): the provider's error code and the first line
-// of its description, never a code, token or secret. The pages only say "did not complete".
-const clean = (text) => String(text ?? '').split(/\r?\n/)[0].replace(/[\x00-\x1f\x7f]/g, ' ').slice(0, 300);
+// of its description with any email address taken out, never a code, token or secret. The pages only say "did not complete".
+const clean = (text) => String(text ?? '').split(/\r?\n/)[0].replace(/[\x00-\x1f\x7f]/g, ' ')
+  .replace(/[^\s'"<>()]+@[^\s'"<>()]+/g, '<account>').slice(0, 300);
 function logFailure(provider, step, detail) {
   console.warn(`[auth] ${provider} ${step}: ${detail}`);
 }

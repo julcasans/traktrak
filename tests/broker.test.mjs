@@ -235,3 +235,26 @@ test('Microsoft: app folder scope, the scope again on renewal, a rotated refresh
   assert.equal(calls.length, 1, 'only the renewal');
   assert.ok(cookiesOf(response).tt_onedrive.attrs.includes('Max-Age=0'));
 });
+
+test('the log never carries an email address a provider put in its message', async () => {
+  const lines = [];
+  const { warn } = console;
+  console.warn = (line) => lines.push(line);
+  try {
+    const { refresh } = await signIn('', 'onedrive');
+    await handle(post('/auth/onedrive/token', { tt_onedrive: refresh }), env, async () => json(400, {
+      error: 'invalid_grant', error_description: "AADSTS50020: User account 'ana.b@example.com' does not exist",
+    }));
+  } finally {
+    console.warn = warn;
+  }
+  assert.deepEqual(lines, ["[auth] onedrive renewal: HTTP 400 invalid_grant AADSTS50020: User account '<account>' does not exist"]);
+});
+
+test('every answer of the broker carries the security headers', async () => {
+  for (const response of [await handle(get('/auth/dropbox/start'), env), await handle(get('/auth/nope/start'), env)]) {
+    assert.equal(response.headers.get('X-Content-Type-Options'), 'nosniff');
+    assert.equal(response.headers.get('Referrer-Policy'), 'no-referrer');
+    assert.match(response.headers.get('Strict-Transport-Security'), /max-age=\d{7,}/);
+  }
+});

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TrakTrak: your reading list, in your own storage</title>
+  <meta name="description" content="Save web pages to read later, from any browser. TrakTrak keeps your reading list as one file in your own Google Drive, OneDrive or Dropbox.">
+  <link rel="icon" href="/logo/traktrak.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/fonts.css">
+  <link rel="stylesheet" href="/base.css">
+  <link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<div class="page">
+  <header>
+    <a class="brand" href="/"><img src="/logo/traktrak.svg" width="32" height="32" alt="">TrakTrak</a>
+    <nav aria-label="Main">
+      <a href="/privacy">Privacy</a>
+      <a href="https://app.traktrak.link/help">Help</a>
+      <a class="button" href="https://app.traktrak.link/">Open TrakTrak</a>
+    </nav>
+  </header>
+  <main>
+    <div class="hero">
+      <h1>Your reading list, in your own Drive, OneDrive or Dropbox.</h1>
+      <p>TrakTrak saves web pages to read later, from any browser. The list is one file in storage you already have. We never see it.</p>
+      <div class="start">
+        <a class="button" href="https://app.traktrak.link/">Start your list</a>
+        <span>Free, with no account to create.</span>
+      </div>
+    </div>
+    <picture class="shot">
+      <source srcset="/img/list-dark.webp" media="(prefers-color-scheme: dark)">
+      <img src="/img/list.webp" width="1880" height="1103" alt="A TrakTrak reading list: the category “Lisbon trip” with five saved pages, each with its site, date and a travel tag.">
+    </picture>
+
+    <section class="hued lives" id="storage">
+      <h2>It lives where you choose</h2>
+      <p class="lead">Connect one service. TrakTrak keeps your list there and can reach only its own file, not the rest of your storage.</p>
+      <dl class="places">
+        <div><dt>Google Drive</dt><dd><code>My Drive/TrakTrak/links.json</code> Only the files TrakTrak created. Move or rename them; it still finds them.</dd></div>
+        <div><dt>OneDrive</dt><dd><code>Apps/TrakTrak/links.json</code> Only TrakTrak’s own folder.</dd></div>
+        <div><dt>Dropbox</dt><dd><code>Apps/TrakTrak/links.json</code> Only TrakTrak’s own folder.</dd></div>
+      </dl>
+      <p>Connect the same account in another browser and you see the same list. To leave, take the file: it is plain JSON, readable without us.</p>
+    </section>
+
+    <section class="hued save" id="save">
+      <h2>One page, or all those tabs</h2>
+      <div class="ways">
+        <div>
+          <h3>The bookmarklet, in any browser</h3>
+          <p>Drag one button to your bookmarks bar in Chrome, Safari or Firefox. Click it on any page, pick a category and tags, and save.</p>
+          <h3>The extension, for tab groups in Chrome</h3>
+          <p>Save a whole tab group, or every open tab. Each group becomes a category. TrakTrak offers to close the tabs only after your list is saved, so a failure never loses them.</p>
+          <p>The extension is on its way to the Chrome Web Store.</p>
+        </div>
+        <picture class="popup">
+          <source srcset="/img/popup-dark.webp" media="(prefers-color-scheme: dark)">
+          <img src="/img/popup.webp" width="704" height="469" loading="lazy" alt="The extension’s window, with two buttons: Save this group and Save all tabs.">
+        </picture>
+      </div>
+    </section>
+
+    <section class="hued see" id="privacy">
+      <h2>What we see: not your list</h2>
+      <p class="lead">Your browser reads and writes the file directly in your storage. Your links, titles, notes and tags never pass through a server of ours.</p>
+      <p>Our server does one job: it completes your sign-in with Google, Microsoft or Dropbox and renews it. It stores nothing. There are no ads, no analytics and no tracking. The <a href="/privacy">privacy policy</a> has the details, and you can check them in the <a href="https://github.com/julcasans/traktrak">source code</a>.</p>
+    </section>
+
+    <section class="hued free" id="support">
+      <h2>Free, and kept going by donations</h2>
+      <p class="lead">If TrakTrak is useful to you, you can <a href="https://ko-fi.com/to-be-set">support it on Ko-fi</a>.</p>
+      <p>The source is available under the <a href="https://github.com/julcasans/traktrak/blob/main/LICENSE">Functional Source License</a> (FSL-1.1-ALv2): read it, run it and change it for anything except a competing product. Each version becomes Apache 2.0 two years after its release.</p>
+    </section>
+  </main>
+  <footer>
+    <a href="/privacy">Privacy policy</a>
+    <a href="/terms">Terms</a>
+    <a href="https://app.traktrak.link/help">Help</a>
+    <a href="https://github.com/julcasans/traktrak">Source code</a>
+    <a href="https://ko-fi.com/to-be-set">Support TrakTrak</a>
+    <a href="mailto:support@traktrak.link">support@traktrak.link</a>
+  </footer>
+</div>
+</body>
+</html>

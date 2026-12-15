@@ -1,5 +1,7 @@
 # Pages to Read Later — Extension (Local) and Cloud Editions
 
+> Superseded by [user-storage-spec.md](user-storage-spec.md). Kept as history.
+
 Status: proposal, 2026-12-13. Replaces the local edition of `editions-spec.md` (§4: the installable Go app) and `local-server-spec.md`. The cloud edition keeps the design of `editions-spec.md` §5, summarized here. Written in English to match `spec.md`.
 
 Two editions of the same product:

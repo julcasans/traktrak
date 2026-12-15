@@ -1,5 +1,7 @@
 # Pages to Read Later — Local Server App Specification
 
+> Superseded by [user-storage-spec.md](user-storage-spec.md). Kept as history.
+
 Status: proposal. Written in English to match `spec.md`.
 
 This document covers the **local mode** (option 1 of the product tiers): a small desktop app that runs a web server on the user's machine, serves the reading-list UI, stores the data in a file, and exposes export and import. It also sketches the **paid cloud version**, which reuses the same server.

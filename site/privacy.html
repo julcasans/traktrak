@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy policy · TrakTrak</title>
+  <meta name="description" content="What TrakTrak does and does not receive. Your reading list stays in your own storage; we never see it.">
+  <link rel="icon" href="/logo/traktrak.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/fonts.css">
+  <link rel="stylesheet" href="/base.css">
+  <link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<div class="page">
+  <header>
+    <a class="brand" href="/"><img src="/logo/traktrak.svg" width="32" height="32" alt="">TrakTrak</a>
+    <nav aria-label="Main">
+      <a href="/privacy" aria-current="page">Privacy</a>
+      <a href="https://app.traktrak.link/help">Help</a>
+      <a class="button" href="https://app.traktrak.link/">Open TrakTrak</a>
+    </nav>
+  </header>
+  <main class="text">
+    <h1>Privacy policy</h1>
+    <p class="date">Last updated 15 December 2026</p>
+    <p>TrakTrak keeps your reading list in your own Google Drive, OneDrive or Dropbox. We do not receive your list, we have no user database, and we do not sell or share anything about you.</p>
+    <p>This policy covers this site (<code>traktrak.link</code>), the app (<code>app.traktrak.link</code>) and the TrakTrak extension for Chrome. TrakTrak is run by Julio Castillo Anselmi. Contact: <a href="mailto:privacy@traktrak.link">privacy@traktrak.link</a>.</p>
+
+    <h2>Your reading list</h2>
+    <p>The list (addresses, titles, categories, tags, notes and dates) is a file, <code>links.json</code>, in the storage you connect. Your browser reads and writes it there directly. It never passes through our server, so we cannot see it, lose it or hand it over. Your storage provider keeps it under its own privacy policy.</p>
+
+    <h2>What our server handles</h2>
+    <p>When you connect a service, our server completes the sign-in with Google, Microsoft or Dropbox. Later it renews your access, and withdraws it when you disconnect where the service allows that. For this, sign-in codes and access tokens pass through it. It uses them for that request and stores none of them.</p>
+    <p>The token that keeps you connected is stored in your own browser, in a cookie that is encrypted, that page scripts cannot read, and that is sent only to our sign-in address.</p>
+
+    <h2>What we ask each service for, and why</h2>
+    <div class="table" tabindex="0" role="region" aria-label="Permissions by service">
+    <table>
+      <thead><tr><th scope="col">Service</th><th scope="col">Permission</th><th scope="col">Used for</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Google Drive</th><td><code>drive.file</code>: only files TrakTrak created</td><td>Create, read and update your list</td></tr>
+        <tr><th scope="row">OneDrive</th><td><code>Files.ReadWrite.AppFolder</code>: only TrakTrak’s own folder</td><td>Create, read and update your list</td></tr>
+        <tr><th scope="row">OneDrive</th><td><code>User.Read</code>: your basic profile</td><td>Show in Settings which account is connected</td></tr>
+        <tr><th scope="row">OneDrive</th><td><code>offline_access</code></td><td>Keep you connected without signing in again</td></tr>
+        <tr><th scope="row">Dropbox</th><td>App folder: only TrakTrak’s own folder</td><td>Create, read and update your list</td></tr>
+        <tr><th scope="row">Dropbox</th><td><code>account_info.read</code>: your basic profile</td><td>Show in Settings which account is connected</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p>Settings shows the name and email address of the connected account, for all three services. Your browser asks the service for them directly; they do not reach our server.</p>
+
+    <h2>Google user data</h2>
+    <p>TrakTrak’s use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+    <p>We use this data only to provide the reading list you see. We do not use it for advertising, do not sell it, do not use it to train AI models, and no person on our side reads it.</p>
+
+    <h2>The Chrome extension</h2>
+    <p>When you choose <em>Save this group</em> or <em>Save all tabs</em>, the extension reads the addresses and titles of those tabs and the names of their groups. It holds them in your browser’s session storage for at most an hour, until the TrakTrak page in the same browser takes them and saves them to your storage. They do not reach a server of ours. The extension reads nothing at any other time.</p>
+    <p>The use of information received from Chrome’s APIs will adhere to the <a href="https://developer.chrome.com/docs/webstore/program-policies/user-data-faq">Chrome Web Store User Data Policy</a>, including the Limited Use requirements.</p>
+
+    <h2>What stays in your browser</h2>
+    <ul>
+      <li>Two kinds of cookie, only for signing in: a temporary one that lasts ten minutes, and the encrypted one that keeps you connected. It lasts up to 400 days after your last use, or until you disconnect.</li>
+      <li>In the browser’s local storage: which service you chose, the last category you opened, and changes you just made, kept for up to 30 days until they are confirmed to be in your file.</li>
+      <li>In session storage, until you close the tab: a short-lived access token for your storage.</li>
+    </ul>
+    <p>We use no analytics, no advertising and no tracking cookies.</p>
+
+    <h2>Server logs</h2>
+    <p>When a sign-in or a renewal fails, our server logs which service it was, the step that failed, the status and the service’s error message, with email addresses removed. We use this only to find and fix faults.</p>
+    <p>Our host, Cloudflare, processes technical data for every visit, such as your IP address and browser type, to deliver the pages and protect them from attacks. It does so as our service provider; see <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare’s privacy policy</a>. We use no other service provider for the app.</p>
+
+    <h2>Donations and email</h2>
+    <p>Donations are made on Ko-fi, under Ko-fi’s own privacy policy. If you write to us, we use your address and message only to answer you.</p>
+
+    <h2>Disconnecting and deleting</h2>
+    <ul>
+      <li><strong>In one browser:</strong> choose <em>Disconnect</em> in Settings. This deletes the cookie. For Google Drive and Dropbox it also withdraws TrakTrak’s access; Microsoft does not let an app do that, so use the next option.</li>
+      <li><strong>Everywhere:</strong> remove TrakTrak in your <a href="https://myaccount.google.com/connections">Google account</a>, your <a href="https://account.live.com/consent/Manage">Microsoft account</a>, or under <em>Settings, Connected apps</em> in Dropbox.</li>
+      <li><strong>Your list:</strong> delete the TrakTrak folder in your storage. We hold no copy.</li>
+    </ul>
+
+    <h2>Your rights</h2>
+    <p>You may have the right to see, correct or delete personal data about you, to object to its use, and to complain to your data protection authority. Your list is already in your hands; for anything else, write to <a href="mailto:privacy@traktrak.link">privacy@traktrak.link</a>.</p>
+
+    <h2>Changes</h2>
+    <p>If this policy changes, the new version will be here with a new date. Earlier versions are in the <a href="https://github.com/julcasans/traktrak/commits/main/site/privacy.html">public history of this page</a>.</p>
+  </main>
+  <footer>
+    <a href="/privacy">Privacy policy</a>
+    <a href="/terms">Terms</a>
+    <a href="https://app.traktrak.link/help">Help</a>
+    <a href="https://github.com/julcasans/traktrak">Source code</a>
+    <a href="https://ko-fi.com/to-be-set">Support TrakTrak</a>
+    <a href="mailto:support@traktrak.link">support@traktrak.link</a>
+  </footer>
+</div>
+</body>
+</html>

@@ -94,7 +94,7 @@ Set the scopes **before** real users connect. Dropbox keeps each grant as it was
 
 ### 4.4 Branding tab
 
-Optional now, required for production: app icon, website (`https://traktrak.link`), privacy policy URL. This is what users see on the Allow screen.
+Optional now, required for production: app icon (`site/logo/`, 64 and 256 pixels; use the size the form asks for), website (`https://traktrak.link`), privacy policy URL (`https://traktrak.link/privacy`). This is what users see on the Allow screen.
 
 ### 4.5 Development and production status
 
@@ -305,10 +305,12 @@ All responses carry `Cache-Control: no-store`. Cookies are `Path=/auth; HttpOnly
 
 ## 10. Checklist
 
-- [ ] App created: Scoped access, **App folder**, folder name `TrakTrak` (§4.1–4.2)
-- [ ] Scopes `account_info.read`, `files.metadata.read`, `files.content.read`, `files.content.write`, **Submit** (§4.3)
-- [ ] Redirect URIs for `localhost:8788` and `app.traktrak.link` (§4.2)
-- [ ] `.dev.vars` filled in; `node scripts/dev.mjs`; connect, add a link, see `Apps/TrakTrak/links.json` in Dropbox
+- [x] App created: Scoped access, **App folder**, folder name `TrakTrak` (§4.1–4.2)
+- [ ] Confirm scopes `account_info.read`, `files.metadata.read`, `files.content.read`, `files.content.write`, **Submit** (§4.3)
+- [x] Redirect URI for `localhost:8788` (§4.2)
+- [ ] Redirect URI for `app.traktrak.link` (§4.2): check before deploying
+- [x] `.dev.vars` filled in; `node scripts/dev.mjs`; sign-in works
+- [ ] Add a link, see `Apps/TrakTrak/links.json` in Dropbox
 - [ ] Before inviting testers: **Enable additional users** (§4.5)
 - [ ] Before launch: branding, privacy policy, **Apply for production**, Cloudflare variables with a new `COOKIE_KEY` (§4.4–4.5, §5.2)
 

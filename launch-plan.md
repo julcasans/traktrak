@@ -1,6 +1,6 @@
 # TrakTrak — launch plan (`user-storage-spec.md` §15 step 5)
 
-Status: plan, 2026-12-14. Not started. Written in English to match the other documents.
+Status: plan, 2026-12-14. Phase A done 2026-12-15, except what waits for the owner (§8). Written in English to match the other documents.
 
 This is the working plan for step 5 (Launch) of `user-storage-spec.md` §15. It is meant to be picked up in a new session: read it, then `user-storage-spec.md`, then start with phase A. Each task says who does it: **Claude** (code and text in this repository) or **owner** (dashboards, accounts, DNS: things only the owner can do).
 
@@ -8,12 +8,12 @@ This is the working plan for step 5 (Launch) of `user-storage-spec.md` §15. It 
 
 | Item | State |
 |---|---|
-| §15 steps 1–4 (spike, broker, three adapters, outbox, extension rework) | Code done; `node --test tests/*.test.mjs` passes (76 tests) |
+| §15 steps 1–4 (spike, broker, three adapters, outbox, extension rework) | Code done; `node --test tests/*.test.mjs` passes (83 tests) |
 | Google, Microsoft and Dropbox app registrations | **Done by the owner**, in development/testing mode. Sign-in tested on each |
 | Real use against the real providers (add, conflicts, renewal, disconnect, extension) | **Not tested** |
 | Domain `traktrak.link` | Bought at Name.com. Not yet verified with Google (Search Console) or Microsoft (publisher domain): buying it is not verifying it |
 | Chrome Web Store developer account | Exists (the owner has published extensions before) |
-| Privacy policy, terms, landing page, donations link, security headers | Missing |
+| Privacy policy, terms, landing page, donations link, security headers | Written (phase A); privacy and terms are drafts for the owner to read |
 | Hosting | Nothing deployed yet |
 
 ## 2. Decisions
@@ -30,7 +30,7 @@ This is the working plan for step 5 (Launch) of `user-storage-spec.md` §15. It 
 
 No dependency on the owner except the Ko-fi URL (use a placeholder until given).
 
-- [ ] **A1. `site/`** — static, same stack and look as `docs/` (plain HTML/CSS, reuse `base.css` and fonts; no build step):
+- [ ] **A1. `site/`** (done except the Microsoft file, which needs the client ID) — static, same stack and look as `docs/` (plain HTML/CSS, reuse `base.css` and fonts; no build step):
   - `index.html`: what TrakTrak is, the promise ("your reading list, in your own Drive, OneDrive or Dropbox"), the three providers, bookmarklet and extension, link to `https://app.traktrak.link`, links to privacy, terms, source code, donations. Google brand verification needs a home page that describes the app and links to the privacy policy, reachable without sign-in.
   - `privacy.html` (served at `/privacy`): what we receive (OAuth codes and tokens in transit only; never the list), what the broker stores (nothing; encrypted `HttpOnly` cookie in the user's browser), logs (provider, status, timing), sub-processor (Cloudflare), the scopes and why, how to disconnect and revoke, contact `privacy@traktrak.link`. Must include Google's required statement that the use of data from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements. Must match the answers in `chrome-web-store.md` §3. It is a draft for the owner, not legal advice.
   - `terms.html` (`/terms`): short; Microsoft's branding form asks for it.
@@ -38,16 +38,16 @@ No dependency on the owner except the Ko-fi URL (use a placeholder until given).
   - `.well-known/microsoft-identity-association.json` with the app's client ID (`onedrive-spec.md` §4.5; owner gives the ID, or Claude reads it from the Entra registration page text the owner pastes).
   - `wrangler.toml` (or deploy notes) for the second Pages project, and `_headers` for it.
   - Check that Cloudflare Pages serves `/privacy` for `privacy.html` (it does by default) and that the URLs in `chrome-web-store.md`, `google-drive-spec.md`, `dropbox-spec.md` and `onedrive-spec.md` match.
-- [ ] **A2. `docs/_headers`** — move the policy that a `<meta>` cannot express into headers: `Content-Security-Policy` with `frame-ancestors 'none'` (the meta tags cannot set it, so the app can be framed today), `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` (or `strict-origin`), `Permissions-Policy`. Keep the existing per-page `connect-src`. Make `scripts/dev.mjs` send the same headers, so local testing sees them.
-- [ ] **A3. Donations link** — footer of `docs/index.html` (next to Help) and the Settings panel (`mountSettings` in `docs/ui.js`), plus the landing. Placeholder `https://ko-fi.com/<to-be-set>` until the owner gives the URL; one constant, easy to change.
-- [ ] **A4. Licence** — `LICENSE` with the FSL-1.1-ALv2 text (licensor and year filled in), a Licence section in `README.md`, the licence on the landing. Settle `user-storage-spec.md` §12.3.
-- [ ] **A5. Documents** —
+- [x] **A2. `docs/_headers`** — move the policy that a `<meta>` cannot express into headers: `Content-Security-Policy` with `frame-ancestors 'none'` (the meta tags cannot set it, so the app can be framed today), `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` (or `strict-origin`), `Permissions-Policy`. Keep the existing per-page `connect-src`. Make `scripts/dev.mjs` send the same headers, so local testing sees them.
+- [x] **A3. Donations link** — footer of `docs/index.html` (next to Help) and the Settings panel (`mountSettings` in `docs/ui.js`), plus the landing. Placeholder `https://ko-fi.com/<to-be-set>` until the owner gives the URL; one constant, easy to change.
+- [x] **A4. Licence** — `LICENSE` with the FSL-1.1-ALv2 text (licensor and year filled in), a Licence section in `README.md`, the licence on the landing. Settle `user-storage-spec.md` §12.3.
+- [x] **A5. Documents** —
   - `README.md`: status from "planning" to the current state; link to this plan and `site/`.
   - `user-storage-spec.md`: §8 (Ko-fi), §12.3 (licence), §15 step 5 (point to this plan), §15 steps 2–4 once phase B confirms them.
   - Head of `editions-spec.md`, `extension-cloud-spec.md`, `local-server-spec.md`: one line "Superseded by `user-storage-spec.md`" (§14 asks for it).
   - Checklists in §9 of the three provider guides: tick what the owner already did.
-- [ ] **A6. Chrome Web Store screenshots** — 1280×800, from the dev server with the in-page fakes (popup, `import.html` with a batch, the list). Save under `store/` or `dist/`, and list them in `chrome-web-store.md`.
-- [ ] **A7.** Run the tests; commit.
+- [x] **A6. Chrome Web Store screenshots** — 1280×800, from the dev server with the in-page fakes (popup, `import.html` with a batch, the list). Save under `store/` or `dist/`, and list them in `chrome-web-store.md`.
+- [x] **A7.** Run the tests; commit.
 
 ## 4. Phase B — real use, locally (owner tests, Claude fixes)
 
@@ -76,9 +76,9 @@ Claude fixes what fails, with a test where it can, and logs broker errors as `3c
 - [ ] **C1. Nameservers** of `traktrak.link` from Name.com to Cloudflare (needed for the apex on Pages and for Email Routing).
 - [ ] **C2. Email Routing**: `privacy@` and `support@` → owner's Gmail.
 - [ ] **C3. Pages project for the app** (`docs/` + `functions/`), custom domain `app.traktrak.link`; encrypted variables: a **new** `COOKIE_KEY` (not the local one) and the three providers' IDs and secrets (`dropbox-spec.md` §5.2, `google-drive-spec.md` §5, `onedrive-spec.md` §5). Production redirect URIs are already listed in `.dev.vars.example`; check they are registered with each provider.
-- [ ] **C4. Pages project for `site/`**, custom domain `traktrak.link` (and `www` redirect).
+- [ ] **C4. Pages project for `site/`** (root directory `site`, no build command, output directory `.`), custom domain `traktrak.link` (and `www` redirect).
 - [ ] **C5.** Deploy from this repository (decision L1).
-- [ ] **C6.** Repeat phase B's checklist on `https://app.traktrak.link`, in Chrome, Safari and Firefox (first-party cookie on the same origin, §3.1). Check the response headers of A2.
+- [ ] **C6.** Repeat phase B's checklist on `https://app.traktrak.link`, in Chrome, Safari and Firefox (first-party cookie on the same origin, §3.1). Check the response headers of A2, and that Pages keeps the query when it redirects `import.html?…` and `add.html?…` to the address without `.html` (the extension and the bookmarklet depend on it).
 
 ## 6. Phase D — provider reviews and store (owner)
 
@@ -87,7 +87,7 @@ Reviews take days: start each as soon as C4 (the public privacy page) is live. T
 - [ ] **D1. Google** (`google-drive-spec.md` §4.2, §4.5): verify `traktrak.link` in Search Console (DNS TXT record); Branding: logo, home page `https://traktrak.link`, privacy `https://traktrak.link/privacy`, authorised domain; **Publish app**; submit brand verification. With only `drive.file` there is no security assessment.
 - [ ] **D2. Dropbox** (`dropbox-spec.md` §4.4–4.5): branding (icon, website, privacy URL); **Apply for production**. Development mode allows 50 linked accounts before production is required (then two weeks).
 - [ ] **D3. Microsoft** (`onedrive-spec.md` §4.5–4.6): branding (logo, home page, terms, privacy); publisher domain `traktrak.link` through the `.well-known` file of A1. Publisher verification (for work and school accounts) needs a Microsoft AI Cloud Partner Program (MPN) ID and an Entra tenant; a personal Microsoft account is not enough. Optional for launch if work accounts can wait.
-- [ ] **D4. Chrome Web Store** (`chrome-web-store.md`): bump `version` in `extension/manifest.json`; `scripts/pack-extension.sh`; upload with the listing texts, privacy answers, privacy URL and the screenshots of A6; add `traktrak.link` as a verified site in the developer account if asked.
+- [ ] **D4. Chrome Web Store** (`chrome-web-store.md`): bump `version` in `extension/manifest.json`; `scripts/pack-extension.sh`; upload with the listing texts, privacy answers, privacy URL and the screenshots of A6; add `traktrak.link` as a verified site in the developer account if asked. Once it is published, put the store link on the landing page in place of "on its way to the Chrome Web Store".
 
 ## 7. Launch
 
@@ -97,5 +97,8 @@ Reviews take days: start each as soon as C4 (the public privacy page) is live. T
 
 ## 8. Open, for the owner
 
-- Confirm L3 (Ko-fi) and give the page URL.
-- Confirm L5 (FSL-1.1-ALv2, or PolyForm Shield) and the licensor name for `LICENSE`.
+- Confirm L3 (Ko-fi) and give the page URL. It replaces `https://ko-fi.com/to-be-set` in `docs/ui.js` and `site/*.html`.
+- Confirm L5 (FSL-1.1-ALv2, or PolyForm Shield) and the licensor name, **before pushing**: `LICENSE` has FSL and "Julio Castillo Anselmi", and the grant cannot be withdrawn for a published version.
+- Read `site/privacy.html` and `site/terms.html`. The privacy policy names "Julio Castillo Anselmi" as the person who runs TrakTrak.
+- Give the Application (client) ID of the Entra registration, for `site/.well-known/microsoft-identity-association.json` (`onedrive-spec.md` §4.5).
+- The app's own heading and title still say "Pages to Read Later", not TrakTrak: users, reviewers and the fourth store screenshot see that name. Rename it?

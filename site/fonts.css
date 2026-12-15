@@ -1,0 +1,9 @@
+/* Self-hosted, SIL Open Font License (see fonts/). Latin subset; other scripts use the system font. */
+@font-face {
+  font-family: "Figtree"; font-style: normal; font-weight: 300 900; font-display: swap;
+  src: url("fonts/figtree-latin.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Funnel Display"; font-style: normal; font-weight: 300 800; font-display: swap;
+  src: url("fonts/funnel-display-latin.woff2") format("woff2");
+}

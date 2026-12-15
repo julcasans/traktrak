@@ -14,6 +14,10 @@ header button { border-color: var(--line); border-radius: 999px; padding-inline:
 header button:hover:enabled { border-color: var(--control); }
 header nav a { display: inline-flex; align-items: center; color: var(--text); text-decoration: none; font-weight: 500; padding: 0.4rem 0.75rem; border-radius: 999px; }
 @media (pointer: coarse) { header nav a { min-height: 2.75rem; } }
+footer { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; margin-block-start: 3.5rem; padding-block-start: 1rem; border-block-start: 1px solid var(--line); font-size: var(--text-sm); }
+footer a { display: inline-flex; align-items: center; min-height: 1.75rem; color: var(--muted); }
+footer a:hover { color: var(--text); }
+@media (pointer: coarse) { footer a { min-height: 2.75rem; } }
 header nav a:hover { background: var(--line); }
 header nav a[aria-current="page"] { background: var(--text); color: var(--bg); font-weight: 700; }
 .filters { display: grid; gap: 0.5rem; margin-block: 1.25rem 0.5rem; }

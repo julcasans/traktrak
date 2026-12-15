@@ -1,5 +1,7 @@
 # Pages to Read Later — Local and Cloud Editions
 
+> Superseded by [user-storage-spec.md](user-storage-spec.md). Kept as history.
+
 Status: proposal, 2026-12-13. Supersedes the cloud part (§11) of `local-server-spec.md` and changes some of its local decisions (see §9). Written in English to match `spec.md`.
 
 Two editions of the same product:

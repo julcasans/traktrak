@@ -3,6 +3,10 @@
 import { INBOX, DuplicateError, allTags, cleanTags, findDuplicate, findCategory, normalizeUrl, newId, now, validateData } from './core.js';
 import { PROVIDERS, connect, disconnect } from './auth.js';
 
+// The donations page (user-storage-spec.md §8). site/index.html has the same address;
+// tests/headers.test.mjs fails if they differ.
+export const DONATE_URL = 'https://ko-fi.com/to-be-set';
+
 export function h(tag, props = {}, ...children) {
   const el = document.createElement(tag);
   for (const [key, value] of Object.entries(props)) {
@@ -223,9 +227,12 @@ export function connectChoices({ onConnected }) {
 
 // The connection panel (spec §4.1). `store` is null when this browser has no connection.
 // `onImport(list, output)` saves the links of an imported file and reports in `output`.
+const donation = () => h('p', { className: 'hint' }, 'TrakTrak is free. If it is useful to you, you can ',
+  h('a', { href: DONATE_URL, target: '_blank', rel: 'noopener noreferrer' }, 'support it on Ko-fi'), '.');
+
 export async function mountSettings(root, { store, onChange, onImport }) {
   if (!store) {
-    root.replaceChildren(h('p', {}, 'Choose where to keep your reading list.'), connectChoices({ onConnected: onChange }));
+    root.replaceChildren(h('p', {}, 'Choose where to keep your reading list.'), connectChoices({ onConnected: onChange }), donation());
     return;
   }
   const provider = PROVIDERS[store.provider];
@@ -298,6 +305,7 @@ export async function mountSettings(root, { store, onChange, onImport }) {
         h('a', { href: provider.manageUrl, target: '_blank', rel: 'noopener noreferrer' }, `your ${store.name} account`), '.']),
     h('div', { className: 'actions' }, disconnectButton),
     message,
+    donation(),
   );
   store.folderUrl().then((url) => { folder.href = url; }, () => { folder.removeAttribute('href'); });
   try {

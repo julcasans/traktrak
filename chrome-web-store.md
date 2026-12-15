@@ -1,6 +1,6 @@
 # TrakTrak extension — Chrome Web Store listing
 
-Status: prepared 2026-12-14 (`user-storage-spec.md` §15 step 4). Everything the Developer Dashboard asks for, ready to paste. Publishing itself is done by hand: it needs our developer account, the privacy policy of §15 step 5, and screenshots of the released page.
+Status: prepared 2026-12-14 (`user-storage-spec.md` §15 step 4). Everything the Developer Dashboard asks for, ready to paste. Publishing itself is done by hand: it needs our developer account, and the privacy policy online (`site/privacy.html`).
 
 ## 1. Before the first upload
 
@@ -19,7 +19,7 @@ Status: prepared 2026-12-14 (`user-storage-spec.md` §15 step 4). Everything the
 | Category | Productivity → Tools (or Workflow & Planning) |
 | Language | English |
 | Homepage URL | https://traktrak.link |
-| Support URL | https://app.traktrak.link/help.html |
+| Support URL | https://app.traktrak.link/help |
 
 **Description:**
 
@@ -39,12 +39,12 @@ Status: prepared 2026-12-14 (`user-storage-spec.md` §15 step 4). Everything the
 >
 > Free. Your data stays yours: download the file, back it up or delete it from your own storage at any time.
 
-**Images** (to make before submitting):
+**Images** (screenshots made from the real pages by `node scripts/screenshots.mjs`, with sample data; run it again if the look changes):
 
 | Asset | Size | What |
 |---|---|---|
 | Store icon | 128 × 128 PNG | `extension/icons/128.png` |
-| Screenshots (1 required, up to 5) | 1280 × 800 or 640 × 400 | 1. The popup over a window with a tab group. 2. `import.html` with the tabs and a tag. 3. "Close saved tabs?" after saving. 4. The reading list with the saved group as a category |
+| Screenshots (1 required, up to 5) | 1280 × 800 | 1. `store/1-popup.png`: the popup over a window with a tab group (the window is drawn). 2. `store/2-choose-tags.png`: the tabs and a tag. 3. `store/3-close-tabs.png`: "Close saved tabs?" after saving. 4. `store/4-reading-list.png`: the list with the saved group as a category |
 | Small promo tile (optional) | 440 × 280 | The icon and "Save tab groups to your own storage" |
 
 ## 3. Privacy practices tab

@@ -102,7 +102,11 @@ Click **Add permissions**. Do **not** click *Grant admin consent*: each user con
 
 ### 4.5 Branding
 
-**Branding & properties:** logo, home page `https://traktrak.link`, terms and privacy statement URLs, and **Publisher domain** `traktrak.link` (verified by placing a JSON file Microsoft gives you at `https://traktrak.link/.well-known/microsoft-identity-association.json`). Optional now, needed for §4.6.
+**Branding & properties:** logo (`site/logo/traktrak-215.png`; use another size from there if the form asks for it), home page `https://traktrak.link`, terms `https://traktrak.link/terms`, privacy statement `https://traktrak.link/privacy`, and **Publisher domain** `traktrak.link` (verified by placing a JSON file Microsoft gives you at `https://traktrak.link/.well-known/microsoft-identity-association.json`). Optional now, needed for §4.6. In this repository the file goes in `site/.well-known/`, with the Application (client) ID of §4.2, which is not a secret:
+
+```json
+{ "associatedApplications": [{ "applicationId": "<Application (client) ID>" }] }
+```
 
 ### 4.6 Work and school accounts, and publisher verification
 
@@ -203,11 +207,14 @@ Microsoft's sign-in errors carry an `AADSTS` code; search it on <https://login.m
 
 ## 9. Checklist
 
-- [ ] A Microsoft Entra tenant (§4.1)
-- [ ] Registration `TrakTrak`, **personal and organisational accounts**, Web redirect URIs for `localhost:8788` and `app.traktrak.link` (§4.2)
+- [x] A Microsoft Entra tenant (§4.1)
+- [x] Registration `TrakTrak`, **personal and organisational accounts**, Web redirect URI for `localhost:8788` (§4.2)
+- [ ] Web redirect URI for `app.traktrak.link` (§4.2): check before deploying
 - [ ] Delegated permissions `Files.ReadWrite.AppFolder`, `User.Read`, `offline_access` (§4.3)
-- [ ] Client secret **Value** copied; expiry date in the calendar (§4.4)
-- [ ] `.dev.vars` filled in, server restarted; connect with a personal account, add a link, see `Apps/TrakTrak/links.json` in OneDrive
+- [x] Client secret **Value** copied (§4.4)
+- [ ] Its expiry date in the calendar (§4.4)
+- [x] `.dev.vars` filled in, server restarted; sign-in works
+- [ ] With a personal account, add a link, see `Apps/TrakTrak/links.json` in OneDrive
 - [ ] Rerun `spike/` with this registration and `Files.ReadWrite.AppFolder` (`user-storage-spec.md` §12: not yet verified with our own registration)
 - [ ] Try a work or school account and settle §4.6
 - [ ] Before launch: branding, publisher domain, publisher verification, Cloudflare variables (§4.5–4.6, §5)
