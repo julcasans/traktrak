@@ -5,7 +5,7 @@ import { PROVIDERS, connect, disconnect } from './auth.js';
 
 // The donations page (user-storage-spec.md §8). site/index.html has the same address;
 // tests/headers.test.mjs fails if they differ.
-export const DONATE_URL = 'https://ko-fi.com/to-be-set';
+export const DONATE_URL = 'https://ko-fi.com/julcasans';
 
 export function h(tag, props = {}, ...children) {
   const el = document.createElement(tag);

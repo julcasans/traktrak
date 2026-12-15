@@ -22,7 +22,7 @@ This is the working plan for step 5 (Launch) of `user-storage-spec.md` §15. It 
 |---|---|---|
 | L1 | **TrakTrak lives in its own repository**, `julcasans/traktrak`, since 2026-12-15. Private for now; public before the site is live (§8). Its `main` is the former `editions` branch of `pages-to-read-later`, with its history. | Work happens here; the old repository keeps the personal GitHub version and its list. Connect the Pages projects to this repository. |
 | L2 | **Landing in its own folder `site/`** in this same repository, deployed as a second Cloudflare Pages project on `traktrak.link` (apex). `docs/` stays the app on `app.traktrak.link`. | Not a separate repo. Keeps the public site and the app apart. |
-| L3 | **Donations: Ko-fi** (proposed; owner to confirm and create the page). | 0% platform fee on one-off donations (only Stripe/PayPal fees); donors need no account; one-off and monthly. GitHub Sponsors needs donors to have a GitHub account, a poor fit for Drive/Dropbox users. Check current fees before committing. Placement: footer and Settings, no pop-ups. |
+| L3 | **Donations: Ko-fi**, `https://ko-fi.com/julcasans`. | 0% platform fee on one-off donations (only Stripe/PayPal fees); donors need no account; one-off and monthly. GitHub Sponsors needs donors to have a GitHub account, a poor fit for Drive/Dropbox users. Check current fees before committing. Placement: footer and Settings, no pop-ups. |
 | L4 | **Public contact `privacy@traktrak.link`** (and `support@`), forwarded to the owner's personal Gmail by Cloudflare Email Routing (free; needs Cloudflare nameservers, which the apex needs anyway). | Keeps the personal address off the public pages. Google's consent screen "user support email" must still be the owner's Google account. Do not write the personal address into this repository. |
 | L5 | **Licence: FSL-1.1-ALv2** (Functional Source License, confirmed by the owner 2026-12-15). | Source public so anyone can audit privacy; any use allowed except a competing product; each version becomes Apache-2.0 two years after release. Alternative if competing use must never become possible: PolyForm Shield. Not OSI "open source": say "source available" or "Fair Source", not "open source", on the site. |
 
@@ -97,7 +97,7 @@ Reviews take days: start each as soon as C4 (the public privacy page) is live. T
 
 ## 8. Open, for the owner
 
-- Confirm L3 (Ko-fi) and give the page URL. It replaces `https://ko-fi.com/to-be-set` in `docs/ui.js` and `site/*.html`.
+- ~~Confirm L3~~ Ko-fi page: `https://ko-fi.com/julcasans` (2026-12-15), in `docs/ui.js` and `site/*.html`. Check that it takes donations before launch.
 - ~~Confirm L5~~ Confirmed 2026-12-15: FSL-1.1-ALv2, licensor "Julio E. Castillo Anselmi".
 - ~~Read `site/privacy.html` and `site/terms.html`~~ Approved 2026-12-15.
 - **Make the repository public before C4** (private for now): the site, the privacy policy, the terms and the app's footer link to the source code, its licence and the history of the privacy page, and those links fail for everyone else while it is private. The alternative is to take those links and claims out.
