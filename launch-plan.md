@@ -13,18 +13,18 @@ This is the working plan for step 5 (Launch) of `user-storage-spec.md` §15. It 
 | Real use against the real providers (add, conflicts, renewal, disconnect, extension) | **Not tested** |
 | Domain `traktrak.link` | Bought at Name.com. Not yet verified with Google (Search Console) or Microsoft (publisher domain): buying it is not verifying it |
 | Chrome Web Store developer account | Exists (the owner has published extensions before) |
-| Privacy policy, terms, landing page, donations link, security headers | Written (phase A); privacy and terms are drafts for the owner to read |
+| Privacy policy, terms, landing page, donations link, security headers | Written (phase A); the owner approved privacy and terms on 2026-12-15 |
 | Hosting | Nothing deployed yet |
 
 ## 2. Decisions
 
 | # | Decision | Notes |
 |---|---|---|
-| L1 | **TrakTrak lives in its own repository**, `julcasans/traktrak` (public), since 2026-12-15. Its `main` is the former `editions` branch of `pages-to-read-later`, with its history. | Work happens here; the old repository keeps the personal GitHub version and its list. Connect the Pages projects to this repository. |
+| L1 | **TrakTrak lives in its own repository**, `julcasans/traktrak`, since 2026-12-15. Private for now; public before the site is live (§8). Its `main` is the former `editions` branch of `pages-to-read-later`, with its history. | Work happens here; the old repository keeps the personal GitHub version and its list. Connect the Pages projects to this repository. |
 | L2 | **Landing in its own folder `site/`** in this same repository, deployed as a second Cloudflare Pages project on `traktrak.link` (apex). `docs/` stays the app on `app.traktrak.link`. | Not a separate repo. Keeps the public site and the app apart. |
 | L3 | **Donations: Ko-fi** (proposed; owner to confirm and create the page). | 0% platform fee on one-off donations (only Stripe/PayPal fees); donors need no account; one-off and monthly. GitHub Sponsors needs donors to have a GitHub account, a poor fit for Drive/Dropbox users. Check current fees before committing. Placement: footer and Settings, no pop-ups. |
 | L4 | **Public contact `privacy@traktrak.link`** (and `support@`), forwarded to the owner's personal Gmail by Cloudflare Email Routing (free; needs Cloudflare nameservers, which the apex needs anyway). | Keeps the personal address off the public pages. Google's consent screen "user support email" must still be the owner's Google account. Do not write the personal address into this repository. |
-| L5 | **Licence: FSL-1.1-ALv2** (Functional Source License, proposed; owner to confirm). | Source public so anyone can audit privacy; any use allowed except a competing product; each version becomes Apache-2.0 two years after release. Alternative if competing use must never become possible: PolyForm Shield. Not OSI "open source": say "source available" or "Fair Source", not "open source", on the site. |
+| L5 | **Licence: FSL-1.1-ALv2** (Functional Source License, confirmed by the owner 2026-12-15). | Source public so anyone can audit privacy; any use allowed except a competing product; each version becomes Apache-2.0 two years after release. Alternative if competing use must never become possible: PolyForm Shield. Not OSI "open source": say "source available" or "Fair Source", not "open source", on the site. |
 
 ## 3. Phase A — code and text (Claude)
 
@@ -76,7 +76,7 @@ Claude fixes what fails, with a test where it can, and logs broker errors as `3c
 - [ ] **C1. Nameservers** of `traktrak.link` from Name.com to Cloudflare (needed for the apex on Pages and for Email Routing).
 - [ ] **C2. Email Routing**: `privacy@` and `support@` → owner's Gmail.
 - [ ] **C3. Pages project for the app** (`docs/` + `functions/`), custom domain `app.traktrak.link`; encrypted variables: a **new** `COOKIE_KEY` (not the local one) and the three providers' IDs and secrets (`dropbox-spec.md` §5.2, `google-drive-spec.md` §5, `onedrive-spec.md` §5). Production redirect URIs are already listed in `.dev.vars.example`; check they are registered with each provider.
-- [ ] **C4. Pages project for `site/`** (root directory `site`, no build command, output directory `.`), custom domain `traktrak.link` (and `www` redirect).
+- [ ] **C4.** Make the repository public first (§8). **Pages project for `site/`** (root directory `site`, no build command, output directory `.`), custom domain `traktrak.link` (and `www` redirect).
 - [ ] **C5.** Deploy from this repository (decision L1).
 - [ ] **C6.** Repeat phase B's checklist on `https://app.traktrak.link`, in Chrome, Safari and Firefox (first-party cookie on the same origin, §3.1). Check the response headers of A2, and that Pages keeps the query when it redirects `import.html?…` and `add.html?…` to the address without `.html` (the extension and the bookmarklet depend on it).
 
@@ -98,7 +98,8 @@ Reviews take days: start each as soon as C4 (the public privacy page) is live. T
 ## 8. Open, for the owner
 
 - Confirm L3 (Ko-fi) and give the page URL. It replaces `https://ko-fi.com/to-be-set` in `docs/ui.js` and `site/*.html`.
-- Confirm L5 (FSL-1.1-ALv2, or PolyForm Shield) and the licensor name, **before pushing**: `LICENSE` has FSL and "Julio Castillo Anselmi", and the grant cannot be withdrawn for a published version.
-- Read `site/privacy.html` and `site/terms.html`. The privacy policy names "Julio Castillo Anselmi" as the person who runs TrakTrak.
+- ~~Confirm L5~~ Confirmed 2026-12-15: FSL-1.1-ALv2, licensor "Julio E. Castillo Anselmi".
+- ~~Read `site/privacy.html` and `site/terms.html`~~ Approved 2026-12-15.
+- **Make the repository public before C4** (private for now): the site, the privacy policy, the terms and the app's footer link to the source code, its licence and the history of the privacy page, and those links fail for everyone else while it is private. The alternative is to take those links and claims out.
 - Give the Application (client) ID of the Entra registration, for `site/.well-known/microsoft-identity-association.json` (`onedrive-spec.md` §4.5).
 - The app's own heading and title still say "Pages to Read Later", not TrakTrak: users, reviewers and the fourth store screenshot see that name. Rename it?

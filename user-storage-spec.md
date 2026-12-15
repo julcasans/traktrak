@@ -259,7 +259,7 @@ Running costs: domain (about €1 a month), Cloudflare free tier, free provider 
 
    Not covered: OneDrive work or school accounts, and our own OAuth clients and narrower scopes (`Files.ReadWrite.AppFolder`). Neither should change how the APIs evaluate `If-Match`, but that is not verified: rerun `spike/` with them once the app registrations exist (§4.4). The Drive and OneDrive behaviour remains undocumented, so the write log stays (S10).
 2. **Paid features:** which ones, and how a licence is checked without accounts of our own (for example a signed licence key from a merchant of record such as Polar or Lemon Squeezy).
-3. ~~Licence of the code~~ **Settled 2026-12-15** (owner to confirm before the first push): FSL-1.1-ALv2, in `LICENSE`. Source available, not open source (`launch-plan.md` L5).
+3. ~~Licence of the code~~ **Settled 2026-12-15:** FSL-1.1-ALv2, in `LICENSE`. Source available, not open source (`launch-plan.md` L5).
 4. ~~Name and domain~~ **Settled 2026-12-14:** **TrakTrak**, at `traktrak.link` (app on `app.traktrak.link`).
 
 ---
