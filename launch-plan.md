@@ -20,7 +20,7 @@ This is the working plan for step 5 (Launch) of `user-storage-spec.md` §15. It 
 
 | # | Decision | Notes |
 |---|---|---|
-| L1 | **No merge into `main`.** TrakTrak moves to a new, separate GitHub repository (created by the owner). | Until it exists, deploy with `wrangler pages deploy` (direct upload). A Pages project created by direct upload probably cannot be switched to Git later: if the owner wants Git deploys, either wait for the new repo or recreate the project then. |
+| L1 | **TrakTrak lives in its own repository**, `julcasans/traktrak` (public), since 2026-12-15. Its `main` is the former `editions` branch of `pages-to-read-later`, with its history. | Work happens here; the old repository keeps the personal GitHub version and its list. Connect the Pages projects to this repository. |
 | L2 | **Landing in its own folder `site/`** in this same repository, deployed as a second Cloudflare Pages project on `traktrak.link` (apex). `docs/` stays the app on `app.traktrak.link`. | Not a separate repo. Keeps the public site and the app apart. |
 | L3 | **Donations: Ko-fi** (proposed; owner to confirm and create the page). | 0% platform fee on one-off donations (only Stripe/PayPal fees); donors need no account; one-off and monthly. GitHub Sponsors needs donors to have a GitHub account, a poor fit for Drive/Dropbox users. Check current fees before committing. Placement: footer and Settings, no pop-ups. |
 | L4 | **Public contact `privacy@traktrak.link`** (and `support@`), forwarded to the owner's personal Gmail by Cloudflare Email Routing (free; needs Cloudflare nameservers, which the apex needs anyway). | Keeps the personal address off the public pages. Google's consent screen "user support email" must still be the owner's Google account. Do not write the personal address into this repository. |
@@ -47,7 +47,7 @@ No dependency on the owner except the Ko-fi URL (use a placeholder until given).
   - Head of `editions-spec.md`, `extension-cloud-spec.md`, `local-server-spec.md`: one line "Superseded by `user-storage-spec.md`" (§14 asks for it).
   - Checklists in §9 of the three provider guides: tick what the owner already did.
 - [ ] **A6. Chrome Web Store screenshots** — 1280×800, from the dev server with the in-page fakes (popup, `import.html` with a batch, the list). Save under `store/` or `dist/`, and list them in `chrome-web-store.md`.
-- [ ] **A7.** Run the tests; commit on this branch (not `main`).
+- [ ] **A7.** Run the tests; commit.
 
 ## 4. Phase B — real use, locally (owner tests, Claude fixes)
 
@@ -77,7 +77,7 @@ Claude fixes what fails, with a test where it can, and logs broker errors as `3c
 - [ ] **C2. Email Routing**: `privacy@` and `support@` → owner's Gmail.
 - [ ] **C3. Pages project for the app** (`docs/` + `functions/`), custom domain `app.traktrak.link`; encrypted variables: a **new** `COOKIE_KEY` (not the local one) and the three providers' IDs and secrets (`dropbox-spec.md` §5.2, `google-drive-spec.md` §5, `onedrive-spec.md` §5). Production redirect URIs are already listed in `.dev.vars.example`; check they are registered with each provider.
 - [ ] **C4. Pages project for `site/`**, custom domain `traktrak.link` (and `www` redirect).
-- [ ] **C5.** Deploy with `wrangler pages deploy` (decision L1) or from the new GitHub repo once it exists.
+- [ ] **C5.** Deploy from this repository (decision L1).
 - [ ] **C6.** Repeat phase B's checklist on `https://app.traktrak.link`, in Chrome, Safari and Firefox (first-party cookie on the same origin, §3.1). Check the response headers of A2.
 
 ## 6. Phase D — provider reviews and store (owner)
@@ -99,4 +99,3 @@ Reviews take days: start each as soon as C4 (the public privacy page) is live. T
 
 - Confirm L3 (Ko-fi) and give the page URL.
 - Confirm L5 (FSL-1.1-ALv2, or PolyForm Shield) and the licensor name for `LICENSE`.
-- Create the new GitHub repository (L1), and say whether it starts from this history or from a clean copy.

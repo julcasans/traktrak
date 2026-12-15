@@ -11,7 +11,7 @@
         "--bind",
         "127.0.0.1",
         "-d",
-        "/Volumes/Crucial X9/Developer/web-works/pages-to-read-later/spike"
+        "spike"
       ],
       "port": 8770,
       "url": "http://127.0.0.1:8770"
