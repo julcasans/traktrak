@@ -1,6 +1,6 @@
 # TrakTrak — launch plan (`user-storage-spec.md` §15 step 5)
 
-Status: plan, 2026-12-14. Phase A done 2026-12-15, except what waits for the owner (§8). Written in English to match the other documents.
+Status: plan, 2026-12-14. Phase A done 2026-12-15. Next: phase B. Written in English to match the other documents.
 
 This is the working plan for step 5 (Launch) of `user-storage-spec.md` §15. It is meant to be picked up in a new session: read it, then `user-storage-spec.md`, then start with phase A. Each task says who does it: **Claude** (code and text in this repository) or **owner** (dashboards, accounts, DNS: things only the owner can do).
 
@@ -30,7 +30,7 @@ This is the working plan for step 5 (Launch) of `user-storage-spec.md` §15. It 
 
 No dependency on the owner except the Ko-fi URL (use a placeholder until given).
 
-- [ ] **A1. `site/`** (done except the Microsoft file, which needs the client ID) — static, same stack and look as `docs/` (plain HTML/CSS, reuse `base.css` and fonts; no build step):
+- [x] **A1. `site/`** — static, same stack and look as `docs/` (plain HTML/CSS, reuse `base.css` and fonts; no build step):
   - `index.html`: what TrakTrak is, the promise ("your reading list, in your own Drive, OneDrive or Dropbox"), the three providers, bookmarklet and extension, link to `https://app.traktrak.link`, links to privacy, terms, source code, donations. Google brand verification needs a home page that describes the app and links to the privacy policy, reachable without sign-in.
   - `privacy.html` (served at `/privacy`): what we receive (OAuth codes and tokens in transit only; never the list), what the broker stores (nothing; encrypted `HttpOnly` cookie in the user's browser), logs (provider, status, timing), sub-processor (Cloudflare), the scopes and why, how to disconnect and revoke, contact `privacy@traktrak.link`. Must include Google's required statement that the use of data from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements. Must match the answers in `chrome-web-store.md` §3. It is a draft for the owner, not legal advice.
   - `terms.html` (`/terms`): short; Microsoft's branding form asks for it.
@@ -101,5 +101,5 @@ Reviews take days: start each as soon as C4 (the public privacy page) is live. T
 - ~~Confirm L5~~ Confirmed 2026-12-15: FSL-1.1-ALv2, licensor "Julio E. Castillo Anselmi".
 - ~~Read `site/privacy.html` and `site/terms.html`~~ Approved 2026-12-15.
 - **Make the repository public before C4** (private for now): the site, the privacy policy, the terms and the app's footer link to the source code, its licence and the history of the privacy page, and those links fail for everyone else while it is private. The alternative is to take those links and claims out.
-- Give the Application (client) ID of the Entra registration, for `site/.well-known/microsoft-identity-association.json` (`onedrive-spec.md` §4.5).
+- ~~Give the Application (client) ID~~ Given 2026-12-15; the file is in `site/.well-known/`.
 - The app's own heading and title still say "Pages to Read Later", not TrakTrak: users, reviewers and the fourth store screenshot see that name. Rename it?
