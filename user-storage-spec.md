@@ -51,7 +51,7 @@ Browser ── https://app.traktrak.link  (static page: docs/)
 
 - **Cloudflare Pages** serves `docs/`; **Pages Functions** on the same origin serve `/auth/*` (the broker). Same origin matters: the broker's cookie (§4.3) is then first-party, so browsers that block third-party cookies (Safari, Firefox, Chrome with protections on) still send it.
 - Free tier covers expected traffic: the page is static and the broker is called a few times per user per day.
-- **Domain:** `traktrak.link`, registered at Name.com on 2026-12-13. The app lives on `app.traktrak.link`, which can point to Cloudflare Pages with a CNAME at Name.com; the apex (`traktrak.link`) needs Cloudflare as nameserver to be served by Pages, so move the nameservers to Cloudflare if the apex carries the landing page. The apex is the verified domain for Google, Microsoft and Dropbox (§4.4).
+- **Domain:** `traktrak.link`, bought through Netlify on 2026-12-13 (registrar: Name.com). The app lives on `app.traktrak.link`, which can point to Cloudflare Pages with a CNAME in Netlify DNS; the apex (`traktrak.link`) needs Cloudflare as nameserver to be served by Pages, so move the nameservers to Cloudflare if the apex carries the landing page. The apex is the verified domain for Google, Microsoft and Dropbox (§4.4).
 - Alternative with the same shape: Netlify or Vercel (static site plus functions). GitHub Pages cannot run the broker on the same origin.
 
 ### 3.2 Store adapters
@@ -196,7 +196,7 @@ Unchanged from `spec.md` §5–§6, except:
 - The "no token" states in `app.js` and `add.js` become "not connected", with the three provider buttons.
 - Settings (`mountSettings`, `settings.js`) becomes the connection panel of §4.1.
 - Errors name the provider ("Dropbox could not be reached"), not GitHub.
-- Content Security Policy `connect-src`: `'self' https://www.googleapis.com https://graph.microsoft.com https://*.1drv.com https://*.sharepoint.com https://api.dropboxapi.com https://content.dropboxapi.com`. Graph answers a read of `…/content` with a redirect to a OneDrive (`1drv.com`) or SharePoint download host, which the policy must allow too.
+- Content Security Policy `connect-src`: `'self' https://www.googleapis.com https://graph.microsoft.com https://*.1drv.com https://*.microsoftpersonalcontent.com https://*.sharepoint.com https://api.dropboxapi.com https://content.dropboxapi.com`. Graph answers a read of `…/content` with a redirect to a OneDrive (`1drv.com`, `microsoftpersonalcontent.com`) or SharePoint download host, which the policy must allow too.
 
 ## 6. Bookmarklet
 
@@ -257,7 +257,7 @@ Running costs: domain (about €1 a month), Cloudflare free tier, free provider 
    | Plan B: an overwrite is detected and repaired (§3.2.1) | Yes | Yes | Yes |
    | Notes | v3 with a stale `If-Match`: `200` (ignored). v2 with `If-Match: *`: `200` (unconditional). Both as expected | Content read directly through `/content` (the redirect works from the browser) | — |
 
-   Not covered: OneDrive work or school accounts, and our own OAuth clients and narrower scopes (`Files.ReadWrite.AppFolder`). Neither should change how the APIs evaluate `If-Match`, but that is not verified: rerun `spike/` with them once the app registrations exist (§4.4). The Drive and OneDrive behaviour remains undocumented, so the write log stays (S10).
+   Rerun on 2026-12-16 with our own OAuth clients and narrow scopes (`drive.file`, `Files.ReadWrite.AppFolder`, Dropbox app folder): all checks passed, as reported by the owner. Not covered: OneDrive work or school accounts. The Drive and OneDrive behaviour remains undocumented, so the write log stays (S10).
 2. **Paid features:** which ones, and how a licence is checked without accounts of our own (for example a signed licence key from a merchant of record such as Polar or Lemon Squeezy).
 3. ~~Licence of the code~~ **Settled 2026-12-15:** FSL-1.1-ALv2, in `LICENSE`. Source available, not open source (`launch-plan.md` L5).
 4. ~~Name and domain~~ **Settled 2026-12-14:** **TrakTrak**, at `traktrak.link` (app on `app.traktrak.link`).

@@ -31,6 +31,16 @@ test('docs/_headers allows every connection that a page of the app allows', asyn
   }
 });
 
+// Graph answers a read of the file with a redirect to one of these (onedrive-spec.md §6.3).
+test('every page that reads the list may follow the OneDrive download redirect', async () => {
+  for (const page of ['index', 'add', 'import']) {
+    const allowed = directives((await read(`docs/${page}.html`)).match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)[1]).get('connect-src');
+    for (const host of ['1drv.com', 'microsoftpersonalcontent.com', 'sharepoint.com']) {
+      assert.ok(allowed.includes(`https://*.${host}`), `${page}: ${host}`);
+    }
+  }
+});
+
 test('rules that match the same path add up', () => {
   const rules = parseHeaders('# note\n/*\n  A: 1\n/img/*\n  A: 2\n  B: x:y\n');
   assert.deepEqual(headersFor(rules, '/'), { A: '1' });

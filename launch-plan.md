@@ -11,7 +11,7 @@ This is the working plan for step 5 (Launch) of `user-storage-spec.md` §15. It 
 | §15 steps 1–4 (spike, broker, three adapters, outbox, extension rework) | Code done; `node --test tests/*.test.mjs` passes (83 tests) |
 | Google, Microsoft and Dropbox app registrations | **Done by the owner**, in development/testing mode. Sign-in tested on each |
 | Real use against the real providers (add, conflicts, renewal, disconnect, extension) | **Not tested** |
-| Domain `traktrak.link` | Bought at Name.com. Not yet verified with Google (Search Console) or Microsoft (publisher domain): buying it is not verifying it |
+| Domain `traktrak.link` | Bought through Netlify on 2026-12-13 (Netlify resells Name.com). Not yet verified with Google (Search Console) or Microsoft (publisher domain): buying it is not verifying it |
 | Chrome Web Store developer account | Exists (the owner has published extensions before) |
 | Privacy policy, terms, landing page, donations link, security headers | Written (phase A); the owner approved privacy and terms on 2026-12-15 |
 | Hosting | Nothing deployed yet |
@@ -55,25 +55,25 @@ Needs `.dev.vars` filled in (already done for sign-in) and `node scripts/dev.mjs
 
 For **each** provider (Google Drive, OneDrive personal, Dropbox):
 
-- [ ] Connect; the file appears in the provider's UI where §3.2 says (`My Drive/TrakTrak/links.json`, `Apps/TrakTrak/links.json`).
-- [ ] Add, edit, tag, archive, delete, undo. Reload: the changes are there.
-- [ ] Bookmarklet (`bookmarklet.html`) in Chrome, Safari and Firefox: popup saves without asking to connect again.
-- [ ] Two browsers on the same account: change in both at once; nothing lost (conditional write plus the write log, §3.2.1).
-- [ ] Leave the page open more than an hour, then save: the token renews with no popup (§4.3).
+- [x] Connect; the file appears in the provider's UI where §3.2 says (`My Drive/TrakTrak/links.json`, `Apps/TrakTrak/links.json`).
+- [x] Add, edit, tag, archive, delete, undo. Reload: the changes are there.
+- [x] Bookmarklet (`bookmarklet.html`) in Chrome, Safari and Firefox: popup saves without asking to connect again.
+- [x] Two browsers on the same account: change in both at once; nothing lost (conditional write plus the write log, §3.2.1).
+- [x] Leave the page open more than an hour, then save: the token renews with no popup (§4.3).
 - [ ] Close the browser, reopen the next day: the list loads with no click (P4).
-- [ ] Export, Import (also the old GitHub `data/links.json`).
-- [ ] Disconnect: the grant is revoked at the provider where possible; reconnecting works.
-- [ ] Rerun `spike/` with our own clients and narrow scopes (`drive.file`, `Files.ReadWrite.AppFolder`, Dropbox app folder) — `user-storage-spec.md` §12 says this is not yet verified. If possible, a OneDrive work or school account too.
+- [x] Export, Import (also the old GitHub `data/links.json`).
+- [x] Disconnect: the grant is revoked at the provider where possible; reconnecting works.
+- [x] Rerun `spike/` with our own clients and narrow scopes (`drive.file`, `Files.ReadWrite.AppFolder`, Dropbox app folder): passed on 2026-12-16 (`user-storage-spec.md` §12). A OneDrive work or school account is still not tested (optional, `onedrive-spec.md`).
 
 Extension:
 
-- [ ] Load `extension/` unpacked; with a real provider, save a tab group and all tabs; tags; "Close saved tabs?" closes only the saved ones.
+- [x] Load `extension/` unpacked; with a real provider, save a tab group and all tabs; tags; "Close saved tabs?" closes only the saved ones.
 
 Claude fixes what fails, with a test where it can, and logs broker errors as `3c6b400` started.
 
 ## 5. Phase C — infrastructure and production (owner, Claude guides)
 
-- [ ] **C1. Nameservers** of `traktrak.link` from Name.com to Cloudflare (needed for the apex on Pages and for Email Routing).
+- [ ] **C1. Nameservers** of `traktrak.link` to Cloudflare (needed for the apex on Pages and for Email Routing). Netlify does not let you change the nameservers of a domain bought there, so move the domain out first: its dashboard says this is possible after 2026-12-18 (its documentation says 60 days; see which applies). Move it to a registrar that lets you set nameservers, such as Name.com; Cloudflare's own registrar needs the domain to use its nameservers already. C3 does not wait for this: add a CNAME for `app` in Netlify DNS, and copy it to Cloudflare before the switch. If the move is blocked: serve `site/` from Netlify and forward the mail with another service, which means updating the privacy policy.
 - [ ] **C2. Email Routing**: `privacy@` and `support@` → owner's Gmail.
 - [ ] **C3. Pages project for the app** (`docs/` + `functions/`), custom domain `app.traktrak.link`; encrypted variables: a **new** `COOKIE_KEY` (not the local one) and the three providers' IDs and secrets (`dropbox-spec.md` §5.2, `google-drive-spec.md` §5, `onedrive-spec.md` §5). Production redirect URIs are already listed in `.dev.vars.example`; check they are registered with each provider.
 - [ ] **C4.** Make the repository public first (§8). **Pages project for `site/`** (root directory `site`, no build command, output directory `.`), custom domain `traktrak.link` (and `www` redirect).
@@ -102,4 +102,4 @@ Reviews take days: start each as soon as C4 (the public privacy page) is live. T
 - ~~Read `site/privacy.html` and `site/terms.html`~~ Approved 2026-12-15.
 - **Make the repository public before C4** (private for now): the site, the privacy policy, the terms and the app's footer link to the source code, its licence and the history of the privacy page, and those links fail for everyone else while it is private. The alternative is to take those links and claims out.
 - ~~Give the Application (client) ID~~ Given 2026-12-15; the file is in `site/.well-known/`.
-- The app's own heading and title still say "Pages to Read Later", not TrakTrak: users, reviewers and the fourth store screenshot see that name. Rename it?
+- ~~Rename the app heading and title~~ Done 2026-12-15: both say "TrakTrak".

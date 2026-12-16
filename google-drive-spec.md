@@ -204,7 +204,7 @@ Exactly as in `dropbox-spec.md` §7, with `google` in the path (`/auth/google/st
 - [x] Test users added, at least the owner (§4.5)
 - [x] `.dev.vars` filled in, server restarted; sign-in works
 - [ ] Add a link, see `TrakTrak/links.json` in Drive
-- [ ] Rerun `spike/` with this client and `drive.file` (`user-storage-spec.md` §12: not yet verified with our own client)
+- [x] Rerun `spike/` with this client and `drive.file` (passed 2026-12-16, `user-storage-spec.md` §12)
 - [ ] Before launch: branding, privacy policy, Search Console domain, **Publish app**, brand verification, Cloudflare variables (§4.2, §4.5, §5)
 
 Sources: [Using OAuth 2.0 for web server applications](https://developers.google.com/identity/protocols/oauth2/web-server), [Google Auth Platform: manage app audience](https://support.google.com/cloud/answer/15549945), [Manage OAuth clients](https://support.google.com/cloud/answer/15549257), [Choose Google Drive API scopes](https://developers.google.com/workspace/drive/api/guides/api-specific-auth), [Usability and safety updates to Google Auth Platform (client secrets shown once)](https://developers.googleblog.com/pt-br/usability-and-safety-updates-to-google-auth-platform), [OAuth 2.0 overview: refresh token expiration](https://developers.google.com/identity/protocols/oauth2#expiration).

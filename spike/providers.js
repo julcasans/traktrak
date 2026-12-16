@@ -91,7 +91,8 @@ export function oneDrive(token) {
     conflictStatus: 412,
     get contentRoute() { return contentRoute; },
     async create(text) {
-      const r = await call(`${M}/root:/ptrl-spike/test-${stamp()}.json:/content`, { method: 'PUT', headers: json, body: text });
+      // Inside the app folder: the only place Files.ReadWrite.AppFolder can reach.
+      const r = await call(`${M}/special/approot:/ptrl-spike/test-${stamp()}.json:/content`, { method: 'PUT', headers: json, body: text });
       if (!r.ok) throw fail('create', r);
       return r.json.id;
     },

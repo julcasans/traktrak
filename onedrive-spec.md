@@ -157,7 +157,7 @@ The page talks to Microsoft Graph directly (`docs/store.js`, `createOneDriveAdap
 | Step | Request | Notes |
 |---|---|---|
 | Read the version | `GET /v1.0/me/drive/special/approot:/links.json?$select=id,eTag` | **First**. `404`: no file yet, the list starts empty. The first call to `approot` creates `Apps/TrakTrak` |
-| Read the content | `GET /v1.0/me/drive/items/{id}/content` | Graph answers with a redirect to a download host (`*.1drv.com` for personal accounts, `*.sharepoint.com` for work accounts). The page's Content Security Policy allows both |
+| Read the content | `GET /v1.0/me/drive/items/{id}/content` | Graph answers with a redirect to a download host (`my.microsoftpersonalcontent.com`, seen 2026-12-15, or `*.1drv.com` for personal accounts, `*.sharepoint.com` for work accounts). The page's Content Security Policy allows all of them |
 | Write | `PUT /v1.0/me/drive/items/{id}/content` with `If-Match: <eTag>` | `412` → conflict: `commit` reads again and retries. `404` (deleted meanwhile) is also treated as a conflict |
 | First save | `PUT /v1.0/me/drive/special/approot:/links.json:/content?@microsoft.graph.conflictBehavior=fail` | `409` if another browser created it first: conflict, retry |
 | Who am I | `GET /v1.0/me?$select=displayName,mail,userPrincipalName` | For Settings |
@@ -215,7 +215,7 @@ Microsoft's sign-in errors carry an `AADSTS` code; search it on <https://login.m
 - [ ] Its expiry date in the calendar (§4.4)
 - [x] `.dev.vars` filled in, server restarted; sign-in works
 - [ ] With a personal account, add a link, see `Apps/TrakTrak/links.json` in OneDrive
-- [ ] Rerun `spike/` with this registration and `Files.ReadWrite.AppFolder` (`user-storage-spec.md` §12: not yet verified with our own registration)
+- [x] Rerun `spike/` with this registration and `Files.ReadWrite.AppFolder` (passed 2026-12-16, `user-storage-spec.md` §12)
 - [ ] Try a work or school account and settle §4.6
 - [ ] Before launch: branding, publisher domain, publisher verification, Cloudflare variables (§4.5–4.6, §5)
 
