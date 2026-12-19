@@ -14,13 +14,13 @@ This is the working plan for step 5 (Launch) of `user-storage-spec.md` §15. It 
 | Domain `traktrak.link` | Bought through Netlify on 2026-12-13 (Netlify resells Name.com). Not yet verified with Google (Search Console) or Microsoft (publisher domain): buying it is not verifying it |
 | Chrome Web Store developer account | Exists (the owner has published extensions before) |
 | Privacy policy, terms, landing page, donations link, security headers | Written (phase A); the owner approved privacy and terms on 2026-12-15 |
-| Hosting | Nothing deployed yet |
+| Hosting | App live on `https://app.traktrak.link` since 2026-12-16; the public site is not deployed |
 
 ## 2. Decisions
 
 | # | Decision | Notes |
 |---|---|---|
-| L1 | **TrakTrak lives in its own repository**, `julcasans/traktrak`, since 2026-12-15. Private for now; public before the site is live (§8). Its `main` is the former `editions` branch of `pages-to-read-later`, with its history. | Work happens here; the old repository keeps the personal GitHub version and its list. Connect the Pages projects to this repository. |
+| L1 | **TrakTrak lives in its own repository**, `julcasans/traktrak`, since 2026-12-15. Public since 2026-12-19, recreated that day with a clean history (the previous one is the private `traktrak-old`). Its `main` is the former `editions` branch of `pages-to-read-later`, with its history. | Work happens here; the old repository keeps the personal GitHub version and its list. Connect the Pages projects to this repository. |
 | L2 | **Landing in its own folder `site/`** in this same repository, deployed as a second Cloudflare Pages project on `traktrak.link` (apex). `docs/` stays the app on `app.traktrak.link`. | Not a separate repo. Keeps the public site and the app apart. |
 | L3 | **Donations: Ko-fi**, `https://ko-fi.com/julcasans`. | 0% platform fee on one-off donations (only Stripe/PayPal fees); donors need no account; one-off and monthly. GitHub Sponsors needs donors to have a GitHub account, a poor fit for Drive/Dropbox users. Check current fees before committing. Placement: footer and Settings, no pop-ups. |
 | L4 | **Public contact `privacy@traktrak.link`** (and `support@`), forwarded to the owner's personal Gmail by Cloudflare Email Routing (free; needs Cloudflare nameservers, which the apex needs anyway). | Keeps the personal address off the public pages. Google's consent screen "user support email" must still be the owner's Google account. Do not write the personal address into this repository. |
@@ -69,16 +69,16 @@ Extension:
 
 - [x] Load `extension/` unpacked; with a real provider, save a tab group and all tabs; tags; "Close saved tabs?" closes only the saved ones.
 
-Claude fixes what fails, with a test where it can, and logs broker errors as `3c6b400` started.
+Claude fixes what fails, with a test where it can, and logs broker errors as `4521794` started.
 
 ## 5. Phase C — infrastructure and production (owner, Claude guides)
 
 - [ ] **C1. Nameservers** of `traktrak.link` to Cloudflare (needed for the apex on Pages and for Email Routing). Netlify does not let you change the nameservers of a domain bought there, so move the domain out first: its dashboard says this is possible after 2026-12-18 (its documentation says 60 days; see which applies). Move it to a registrar that lets you set nameservers, such as Name.com; Cloudflare's own registrar needs the domain to use its nameservers already. C3 does not wait for this: add a CNAME for `app` in Netlify DNS, and copy it to Cloudflare before the switch. If the move is blocked: serve `site/` from Netlify and forward the mail with another service, which means updating the privacy policy.
 - [ ] **C2. Email Routing**: `privacy@` and `support@` → owner's Gmail.
-- [ ] **C3. Pages project for the app** (`docs/` + `functions/`), custom domain `app.traktrak.link`; encrypted variables: a **new** `COOKIE_KEY` (not the local one) and the three providers' IDs and secrets (`dropbox-spec.md` §5.2, `google-drive-spec.md` §5, `onedrive-spec.md` §5). Production redirect URIs are already listed in `.dev.vars.example`; check they are registered with each provider.
-- [ ] **C4.** Make the repository public first (§8). **Pages project for `site/`** (root directory `site`, no build command, output directory `.`), custom domain `traktrak.link` (and `www` redirect).
-- [ ] **C5.** Deploy from this repository (decision L1).
-- [ ] **C6.** Repeat phase B's checklist on `https://app.traktrak.link`, in Chrome, Safari and Firefox (first-party cookie on the same origin, §3.1). Check the response headers of A2, and that Pages keeps the query when it redirects `import.html?…` and `add.html?…` to the address without `.html` (the extension and the bookmarklet depend on it).
+- [x] **C3. Pages project for the app** (`docs/` + `functions/`), custom domain `app.traktrak.link`; encrypted variables: a **new** `COOKIE_KEY` (not the local one) and the three providers' IDs and secrets (`dropbox-spec.md` §5.2, `google-drive-spec.md` §5, `onedrive-spec.md` §5). Production redirect URIs are already listed in `.dev.vars.example`; check they are registered with each provider. Live since 2026-12-16 (Pages project `traktrak`, CNAME `app` in Netlify DNS).
+- [ ] **C4.** ~~Make the repository public first (§8)~~ (2026-12-19). **Pages project for `site/`** (`traktrak-site`; root directory `site`, no build command, output directory `.`; `site/wrangler.toml` is required, or Cloudflare reads the app's), custom domain `traktrak.link` (and `www` redirect).
+- [x] **C5.** Deploy from this repository (decision L1): every push to `main` publishes the app.
+- [ ] **C6.** Repeat phase B's checklist on `https://app.traktrak.link`, in Chrome, Safari and Firefox (first-party cookie on the same origin, §3.1). Check the response headers of A2, and that Pages keeps the query when it redirects `import.html?…` and `add.html?…` to the address without `.html` (the extension and the bookmarklet depend on it). Headers, redirects with their query, and the start of each sign-in checked on 2026-12-16; the rest of the checklist is pending.
 
 ## 6. Phase D — provider reviews and store (owner)
 
@@ -100,6 +100,6 @@ Reviews take days: start each as soon as C4 (the public privacy page) is live. T
 - ~~Confirm L3~~ Ko-fi page: `https://ko-fi.com/julcasans` (2026-12-15), in `docs/ui.js` and `site/*.html`. Check that it takes donations before launch.
 - ~~Confirm L5~~ Confirmed 2026-12-15: FSL-1.1-ALv2, licensor "Julio E. Castillo Anselmi".
 - ~~Read `site/privacy.html` and `site/terms.html`~~ Approved 2026-12-15.
-- **Make the repository public before C4** (private for now): the site, the privacy policy, the terms and the app's footer link to the source code, its licence and the history of the privacy page, and those links fail for everyone else while it is private. The alternative is to take those links and claims out.
+- ~~Make the repository public before C4~~ Public since 2026-12-19: the site, the privacy policy, the terms and the app's footer link to it.
 - ~~Give the Application (client) ID~~ Given 2026-12-15; the file is in `site/.well-known/`.
 - ~~Rename the app heading and title~~ Done 2026-12-15: both say "TrakTrak".

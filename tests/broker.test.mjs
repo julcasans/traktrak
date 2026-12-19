@@ -36,7 +36,8 @@ async function signIn(query = '', provider = 'dropbox') {
   const seen = {};
   const fetchFn = async (url, options) => {
     Object.assign(seen, { url, body: Object.fromEntries(options.body) });
-    return json(200, { access_token: 'a1', refresh_token: 'r1', expires_in: 14400 });
+    // The dot cannot appear in a base64url cookie, so finding 'r.1' there always means a leak.
+    return json(200, { access_token: 'a1', refresh_token: 'r.1', expires_in: 14400 });
   };
   const state = location.searchParams.get('state');
   const done = await handle(get(`/auth/${provider}/callback?code=c0de&state=${state}`, { tt_pending: pending }), env, fetchFn);
@@ -69,7 +70,7 @@ test('callback exchanges the code with the verifier and secret, and keeps the re
   assert.match(done.headers.get('Content-Security-Policy'), /script-src 'nonce-[\w-]+'/);
   const cookies = cookiesOf(done);
   assert.ok(cookies.tt_pending.attrs.includes('Max-Age=0'));
-  assert.ok(refresh && !refresh.includes('r1'));
+  assert.ok(refresh && !refresh.includes('r.1'));
   const data = await pageData(done);
   assert.equal(data.ok, true);
   assert.equal(data.provider, 'dropbox');
@@ -123,7 +124,7 @@ test('failures are logged with the provider\'s reason, and no code, token or sec
   const { refresh } = await signIn('', 'onedrive');
   await handle(post('/auth/onedrive/token', { tt_onedrive: refresh }), env, async () => json(400, { error: 'invalid_grant', error_description: 'AADSTS70000: expired' }));
   assert.equal(logged(), '[auth] onedrive renewal: HTTP 400 invalid_grant AADSTS70000: expired');
-  assert.ok(!logged().includes('r1'));
+  assert.ok(!logged().includes('r.1'));
 });
 
 test('the return path stays on this site', async () => {
@@ -142,7 +143,7 @@ test('token renews the access token from the cookie and renews the cookie', asyn
   const response = await handle(post('/auth/dropbox/token', { tt_dropbox: refresh }), env, fetchFn);
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { access_token: 'a2', expires_in: 14400 });
-  assert.deepEqual([body.grant_type, body.refresh_token], ['refresh_token', 'r1']);
+  assert.deepEqual([body.grant_type, body.refresh_token], ['refresh_token', 'r.1']);
   assert.ok(cookiesOf(response).tt_dropbox.value);
   assert.equal(response.headers.get('Cache-Control'), 'no-store');
 });
@@ -221,7 +222,7 @@ test('Microsoft: app folder scope, the scope again on renewal, a rotated refresh
   let body;
   const rotate = async (url, options) => { body = Object.fromEntries(options.body); return json(200, { access_token: 'm2', refresh_token: 'r2', expires_in: 3600 }); };
   const renewed = await handle(post('/auth/onedrive/token', { tt_onedrive: refresh }), env, rotate);
-  assert.deepEqual([body.grant_type, body.refresh_token, body.scope], ['refresh_token', 'r1', scope]);
+  assert.deepEqual([body.grant_type, body.refresh_token, body.scope], ['refresh_token', 'r.1', scope]);
   // The new cookie holds the new refresh token.
   const next = cookiesOf(renewed).tt_onedrive.value;
   await handle(post('/auth/onedrive/token', { tt_onedrive: next }), env, rotate);
