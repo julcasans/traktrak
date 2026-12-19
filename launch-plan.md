@@ -11,10 +11,10 @@ This is the working plan for step 5 (Launch) of `user-storage-spec.md` §15. It 
 | §15 steps 1–4 (spike, broker, three adapters, outbox, extension rework) | Code done; `node --test tests/*.test.mjs` passes (83 tests) |
 | Google, Microsoft and Dropbox app registrations | **Done by the owner**, in development/testing mode. Sign-in tested on each |
 | Real use against the real providers (add, conflicts, renewal, disconnect, extension) | **Not tested** |
-| Domain `traktrak.link` | Bought through Netlify on 2026-12-13 (Netlify resells Name.com). Not yet verified with Google (Search Console) or Microsoft (publisher domain): buying it is not verifying it |
+| Domain `traktrak.link` | Bought through Netlify on 2026-12-13; in the owner's Name.com account, with Cloudflare's nameservers, since 2026-12-19. Not yet verified with Google (Search Console) or Microsoft (publisher domain): buying it is not verifying it |
 | Chrome Web Store developer account | Exists (the owner has published extensions before) |
 | Privacy policy, terms, landing page, donations link, security headers | Written (phase A); the owner approved privacy and terms on 2026-12-15 |
-| Hosting | App live on `https://app.traktrak.link` since 2026-12-16; the public site is not deployed |
+| Hosting | App live on `https://app.traktrak.link` since 2026-12-16; public site on `https://traktrak.link` since 2026-12-20 |
 
 ## 2. Decisions
 
@@ -73,10 +73,10 @@ Claude fixes what fails, with a test where it can, and logs broker errors as `45
 
 ## 5. Phase C — infrastructure and production (owner, Claude guides)
 
-- [ ] **C1. Nameservers** of `traktrak.link` to Cloudflare (needed for the apex on Pages and for Email Routing). Netlify does not let you change the nameservers of a domain bought there, so move the domain out first: its dashboard says this is possible after 2026-12-18 (its documentation says 60 days; see which applies). Move it to a registrar that lets you set nameservers, such as Name.com; Cloudflare's own registrar needs the domain to use its nameservers already. C3 does not wait for this: add a CNAME for `app` in Netlify DNS, and copy it to Cloudflare before the switch. If the move is blocked: serve `site/` from Netlify and forward the mail with another service, which means updating the privacy policy.
-- [ ] **C2. Email Routing**: `privacy@` and `support@` → owner's Gmail.
+- [x] **C1. Nameservers** of `traktrak.link` to Cloudflare (needed for the apex on Pages and for Email Routing). Done 2026-12-19: Netlify support moved the domain to the owner's Name.com account, where the nameservers were changed. `app` is a CNAME in Cloudflare DNS. The old Netlify DNS zone can be deleted once the change has settled.
+- [x] **C2. Email Routing**: `privacy@` and `support@` → owner's Gmail. Done 2026-12-20, tested by the owner.
 - [x] **C3. Pages project for the app** (`docs/` + `functions/`), custom domain `app.traktrak.link`; encrypted variables: a **new** `COOKIE_KEY` (not the local one) and the three providers' IDs and secrets (`dropbox-spec.md` §5.2, `google-drive-spec.md` §5, `onedrive-spec.md` §5). Production redirect URIs are already listed in `.dev.vars.example`; check they are registered with each provider. Live since 2026-12-16 (Pages project `traktrak`, CNAME `app` in Netlify DNS).
-- [ ] **C4.** ~~Make the repository public first (§8)~~ (2026-12-19). **Pages project for `site/`** (`traktrak-site`; root directory `site`, no build command, output directory `.`; `site/wrangler.toml` is required, or Cloudflare reads the app's), custom domain `traktrak.link` (and `www` redirect).
+- [x] **C4.** ~~Make the repository public first (§8)~~ (2026-12-19). **Pages project for `site/`** (`traktrak-site`; root directory `site`, no build command, output directory `.`; `site/wrangler.toml` is required, or Cloudflare reads the app's), custom domain `traktrak.link` (and `www` redirect). Live since 2026-12-20. Keep Cloudflare's Email Address Obfuscation off: it injects a script that our policy blocks, and the contact addresses show as "[email protected]". "Always Use HTTPS" must stay on, or `http://www` answers 522.
 - [x] **C5.** Deploy from this repository (decision L1): every push to `main` publishes the app.
 - [ ] **C6.** Repeat phase B's checklist on `https://app.traktrak.link`, in Chrome, Safari and Firefox (first-party cookie on the same origin, §3.1). Check the response headers of A2, and that Pages keeps the query when it redirects `import.html?…` and `add.html?…` to the address without `.html` (the extension and the bookmarklet depend on it). Headers, redirects with their query, and the start of each sign-in checked on 2026-12-16; the rest of the checklist is pending.
 
