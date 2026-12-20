@@ -1,7 +1,11 @@
 // Pure data logic (spec §4). No DOM, no network.
 // Every mutation takes a data object, changes it in place, and throws on invalid input.
 
+import { tr } from './i18n.js';
+
 export const INBOX = 'Inbox';
+// Files always say "Inbox", in every language; this is the name to show.
+export const categoryLabel = (name) => (name === INBOX ? tr('Inbox') : name);
 
 const TRACKING = new Set([
   'fbclid', 'gclid', 'gclsrc', 'dclid', 'gbraid', 'wbraid', 'msclkid', 'yclid', 'twclid', 'ttclid',
@@ -43,7 +47,7 @@ export const emptyData = () => ({ version: 1, categories: [INBOX], links: [] });
 // Rejects anything unexpected, so a bad file is never overwritten.
 export function validateData(data) {
   if (!data || data.version !== 1 || !Array.isArray(data.categories) || !Array.isArray(data.links)) {
-    throw new Error('links.json is not a version 1 reading list.');
+    throw new Error(tr('links.json is not a version 1 reading list.'));
   }
   if (!data.categories.includes(INBOX)) data.categories.unshift(INBOX);
   for (const link of data.links) {
@@ -77,7 +81,9 @@ export function cleanTags(tags, known = []) {
   return [...out.values()];
 }
 
-export const findCategory = (data, name) => data.categories.find((c) => fold(c) === fold(clean(name)));
+// The translated name of Inbox finds it too, unless a category really has that name.
+export const findCategory = (data, name) => data.categories.find((c) => fold(c) === fold(clean(name)))
+  ?? (fold(clean(name)) === fold(tr('Inbox')) ? data.categories.find((c) => c === INBOX) : undefined);
 
 function ensureCategory(data, name) {
   const wanted = clean(name) || INBOX;
@@ -89,7 +95,7 @@ function ensureCategory(data, name) {
 
 function requireCategory(data, name) {
   const found = data.categories.includes(name) ? name : findCategory(data, name);
-  if (!found) throw new Error(`Category “${name}” no longer exists.`);
+  if (!found) throw new Error(tr('Category “{name}” no longer exists.', { name }));
   return found;
 }
 
@@ -100,13 +106,13 @@ export function findDuplicate(data, url) {
 
 function requireLink(data, id) {
   const link = data.links.find((l) => l.id === id);
-  if (!link) throw new Error('That link no longer exists. It may have been deleted elsewhere.');
+  if (!link) throw new Error(tr('That link no longer exists. It may have been deleted elsewhere.'));
   return link;
 }
 
 export class DuplicateError extends Error {
   constructor(link) {
-    super(`Already saved in ${link.category}.`);
+    super(tr('Already saved in {category}.', { category: categoryLabel(link.category) }));
     this.name = 'DuplicateError';
     this.link = link;
   }
@@ -128,7 +134,7 @@ function buildLink(data, url, { id, addedAt, title, category, tags, note }) {
 
 export function addLink(data, fields) {
   const url = normalizeUrl(fields.url);
-  if (!url) throw new Error('Only http and https addresses can be saved.');
+  if (!url) throw new Error(tr('Only http and https addresses can be saved.'));
   const duplicate = findDuplicate(data, url);
   if (duplicate) throw new DuplicateError(duplicate);
   const link = buildLink(data, url, fields);
@@ -203,8 +209,8 @@ export function mergeData(data, incoming) {
 
 export function createCategory(data, name) {
   const wanted = clean(name);
-  if (!wanted) throw new Error('Enter a category name.');
-  if (findCategory(data, wanted)) throw new Error(`Category “${wanted}” already exists.`);
+  if (!wanted) throw new Error(tr('Enter a category name.'));
+  if (findCategory(data, wanted)) throw new Error(tr('Category “{name}” already exists.', { name: wanted }));
   data.categories.push(wanted);
   return wanted;
 }
@@ -216,10 +222,10 @@ const moveLinks = (data, from, to) => {
 export function renameCategory(data, from, to) {
   const source = requireCategory(data, from);
   const wanted = clean(to);
-  if (source === INBOX) throw new Error('Inbox cannot be renamed.');
-  if (!wanted) throw new Error('Enter a category name.');
+  if (source === INBOX) throw new Error(tr('Inbox cannot be renamed.'));
+  if (!wanted) throw new Error(tr('Enter a category name.'));
   const clash = findCategory(data, wanted);
-  if (clash && clash !== source) throw new Error(`“${clash}” already exists. Use merge instead.`);
+  if (clash && clash !== source) throw new Error(tr('“{name}” already exists. Use merge instead.', { name: categoryLabel(clash) }));
   data.categories[data.categories.indexOf(source)] = wanted;
   moveLinks(data, source, wanted);
 }
@@ -228,17 +234,17 @@ export function renameCategory(data, from, to) {
 export function mergeCategory(data, from, into) {
   const source = requireCategory(data, from);
   const target = requireCategory(data, into);
-  if (source === INBOX) throw new Error('Inbox cannot be merged away or deleted.');
-  if (source === target) throw new Error('Choose two different categories.');
+  if (source === INBOX) throw new Error(tr('Inbox cannot be merged away or deleted.'));
+  if (source === target) throw new Error(tr('Choose two different categories.'));
   moveLinks(data, source, target);
   data.categories.splice(data.categories.indexOf(source), 1);
 }
 
 export function deleteCategory(data, name, moveTo) {
   const source = requireCategory(data, name);
-  if (source === INBOX) throw new Error('Inbox cannot be merged away or deleted.');
+  if (source === INBOX) throw new Error(tr('Inbox cannot be merged away or deleted.'));
   if (data.links.some((l) => l.category === source)) {
-    if (!moveTo) throw new Error(`“${source}” is not empty. Choose where to move its links.`);
+    if (!moveTo) throw new Error(tr('“{name}” is not empty. Choose where to move its links.', { name: source }));
     mergeCategory(data, source, moveTo);
   } else {
     data.categories.splice(data.categories.indexOf(source), 1);
@@ -248,14 +254,14 @@ export function deleteCategory(data, name, moveTo) {
 // Renaming onto an existing tag merges the two.
 export function renameTag(data, from, to) {
   const wanted = clean(to);
-  if (!wanted) throw new Error('Enter a tag name.');
+  if (!wanted) throw new Error(tr('Enter a tag name.'));
   let changed = 0;
   for (const link of data.links) {
     if (!link.tags.some((t) => fold(t) === fold(from))) continue;
     link.tags = cleanTags(link.tags.map((t) => (fold(t) === fold(from) || fold(t) === fold(wanted) ? wanted : t)));
     changed++;
   }
-  if (!changed) throw new Error(`No link has the tag “${from}”.`);
+  if (!changed) throw new Error(tr('No link has the tag “{tag}”.', { tag: from }));
   // Keep one spelling everywhere.
   for (const link of data.links) link.tags = link.tags.map((t) => (fold(t) === fold(wanted) ? wanted : t));
 }

@@ -259,3 +259,16 @@ test('every answer of the broker carries the security headers', async () => {
     assert.match(response.headers.get('Strict-Transport-Security'), /max-age=\d{7,}/);
   }
 });
+
+test('the sign-in window speaks the language of the page, or the browser\'s when the cookie is gone', async () => {
+  const { done } = await signIn('?lang=es');
+  assert.match(await done.text(), /<html lang="es">[^]*Conectado a Dropbox[^]*Volver a TrakTrak/);
+  const request = new Request(`${ORIGIN}/auth/dropbox/callback`, { headers: { 'Accept-Language': 'es-MX,es;q=0.9' } });
+  const lost = await pageData(await handle(request, env));
+  assert.match(lost.error, /No se pudo completar/);
+  assert.equal(lost.lang, undefined);
+  const off = await handle(get('/auth/dropbox/start?lang=es'), {});
+  assert.match((await pageData(off)).error, /no está configurado/);
+  const odd = await (await signIn('?lang="><script>')).done.text();
+  assert.match(odd, /<html lang="en">/);
+});

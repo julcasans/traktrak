@@ -1,5 +1,6 @@
 // What the directory page shows: one category at a time, or search results from all of them.
 // Pure logic, no DOM.
+import { tr } from './i18n.js';
 
 // "#c=Name", "#archive", "#archive&c=Name". Browsing by tag uses "t=", once for each
 // selected tag ("#t=" while none is), plus "all" to want links that have every one.
@@ -62,11 +63,11 @@ const COUNTING_HOSTS = new Set(['youtube.com', 'x.com', 'instagram.com']);
 function youTubeLabel(url) {
   const [first = '', second = ''] = url.pathname.split('/').filter(Boolean);
   const q = url.searchParams;
-  if (hostOf(url) === 'youtu.be' && first) return `YouTube video ${first}`;
-  if (first === 'watch' && q.get('v')) return `YouTube video ${q.get('v')}`;
-  if (first === 'shorts' && second) return `YouTube Short ${second}`;
-  if (first === 'playlist' && q.get('list')) return `YouTube playlist ${q.get('list')}`;
-  if (first === 'results' && q.get('search_query')) return `YouTube search: ${q.get('search_query')}`;
+  if (hostOf(url) === 'youtu.be' && first) return tr('YouTube video {id}', { id: first });
+  if (first === 'watch' && q.get('v')) return tr('YouTube video {id}', { id: q.get('v') });
+  if (first === 'shorts' && second) return tr('YouTube Short {id}', { id: second });
+  if (first === 'playlist' && q.get('list')) return tr('YouTube playlist {id}', { id: q.get('list') });
+  if (first === 'results' && q.get('search_query')) return tr('YouTube search: {query}', { query: q.get('search_query') });
   return '';
 }
 

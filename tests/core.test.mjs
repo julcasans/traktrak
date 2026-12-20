@@ -72,7 +72,7 @@ test('search covers title, url, note and tags; filters combine', () => {
 
 test('extension copies match docs/ (run scripts/sync-shared.sh)', () => {
   const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
-  for (const f of ['core.js', 'base.css']) {
+  for (const f of ['core.js', 'i18n.js', 'base.css']) {
     assert.equal(read(`../extension/shared/${f}`), read(`../docs/${f}`), f);
   }
 });

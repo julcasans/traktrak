@@ -53,12 +53,43 @@ test('the site and the app link to the same donations page, and share their font
   for (const file of ['base.css', 'fonts.css']) assert.equal(await read(`site/${file}`), await read(`docs/${file}`), file);
 });
 
+const sitePages = async (folder = '') => (await readdir(new URL(`../site/${folder}`, import.meta.url)))
+  .filter((f) => /^[^.].*\.html$/.test(f)).map((f) => folder + f).concat(folder ? [] : await sitePages('es/'));
+
 test('search engines: the sitemap lists every page of the site with its canonical address, and the app stays out', async () => {
-  const pages = (await readdir(new URL('../site/', import.meta.url))).filter((f) => /^[^.].*\.html$/.test(f) && f !== '404.html');
+  const pages = (await sitePages()).filter((f) => !f.endsWith('404.html'));
   const listed = [...(await read('site/sitemap.xml')).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
   const canonical = await Promise.all(pages.map(async (f) => (await read(`site/${f}`)).match(/rel="canonical" href="([^"]+)"/)?.[1]));
   assert.deepEqual(listed.sort(), canonical.sort());
   assert.match(await read('site/robots.txt'), /^Sitemap: https:\/\/traktrak\.link\/sitemap\.xml$/m);
   assert.equal(headersFor(parseHeaders(await read('docs/_headers')), '/')['X-Robots-Tag'], 'noindex');
   assert.equal(headersFor(parseHeaders(await read('site/_headers')), '/')['X-Robots-Tag'], undefined);
+});
+
+test('the Spanish site has the same pages as the English one, with the same sections, links and code', async () => {
+  const pages = await sitePages();
+  const english = pages.filter((f) => !f.startsWith('es/'));
+  assert.deepEqual(pages.filter((f) => f.startsWith('es/')).sort(), english.map((f) => `es/${f}`).sort());
+  const all = (html, pattern) => [...html.matchAll(pattern)].map((m) => m[1]);
+  // Both versions name each other, so the language link and the share picture are the only differences.
+  const neutral = (html) => html.replace(/<a [^>]*hreflang=[^>]*>/g, '')
+    .replaceAll('"/es/', '"/').replaceAll('/img/es/', '/img/').replaceAll('/site/es/', '/site/');
+  for (const file of english) {
+    const en = await read(`site/${file}`);
+    const es = await read(`site/es/${file}`);
+    const path = file.replace(/(^index|^404|)\.html$/, '');
+    assert.match(es, /<html lang="es">/, file);
+    assert.ok(en.includes(`<a href="/es/${path}" hreflang="es" lang="es">`), file);
+    assert.ok(es.includes(`<a href="/${path}" hreflang="en" lang="en">`), file);
+    assert.deepEqual(all(es, /<a [^>]*href="(\/(?!es\/)[^"]*)"/g), [`/${path}`], `${file}: only the language link leaves Spanish`);
+    if (file !== '404.html') {
+      const alternates = [['en', ''], ['es', 'es/'], ['x-default', '']]
+        .map(([code, folder]) => `<link rel="alternate" hreflang="${code}" href="https://traktrak.link/${folder}${path}">`);
+      for (const html of [en, es]) assert.deepEqual(all(html, /(<link rel="alternate"[^>]*>)/g), alternates, file);
+    }
+    const [a, b] = [en, es].map((html) => neutral(html.slice(html.indexOf('<body>'))));
+    for (const part of [/\s(?:href|src|srcset)="([^"]*)"/g, /\sid="([^"]*)"/g, /<(\/?\w+)/g]) assert.deepEqual(all(b, part), all(a, part), file);
+    // Pictures and other files that the pages name exist.
+    for (const picture of all(es, /(?:src|srcset|href|content)="(?:https:\/\/traktrak\.link)?(\/(?:img|logo)\/[^"]+)"/g)) await readFile(new URL(`../site${picture}`, import.meta.url));
+  }
 });

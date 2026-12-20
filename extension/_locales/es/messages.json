@@ -1,0 +1,72 @@
+{
+  "name": {
+    "message": "TrakTrak: guarda páginas y grupos de pestañas"
+  },
+  "description": {
+    "message": "Guarda una página, un grupo o todas las pestañas en tu lista de lectura, en tu propio Google Drive, OneDrive o Dropbox."
+  },
+  "saveToTrakTrak": {
+    "message": "Guardar en TrakTrak"
+  },
+  "popupHeading": {
+    "message": "Guardar en tu lista de lectura"
+  },
+  "savePage": {
+    "message": "Guardar esta página"
+  },
+  "severalTabs": {
+    "message": "Varias pestañas a la vez"
+  },
+  "saveSelected": {
+    "message": "Guardar las pestañas seleccionadas"
+  },
+  "saveSelectedCount": {
+    "message": "Guardar $COUNT$ pestañas seleccionadas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "saveGroup": {
+    "message": "Guardar este grupo"
+  },
+  "saveAll": {
+    "message": "Guardar todas las pestañas"
+  },
+  "openList": {
+    "message": "Abrir mi lista de lectura"
+  },
+  "notInGroup": {
+    "message": "La pestaña actual no está en un grupo."
+  },
+  "shortcutHint": {
+    "message": "O pulsa $SHORTCUT$ en cualquier página.",
+    "placeholders": {
+      "shortcut": {
+        "content": "$1"
+      }
+    }
+  },
+  "notWebPage": {
+    "message": "Esto no es una página web, así que no se puede guardar."
+  },
+  "menuPage": {
+    "message": "Guardar página en TrakTrak"
+  },
+  "menuLink": {
+    "message": "Guardar enlace en TrakTrak"
+  },
+  "menuSelection": {
+    "message": "Guardar página con este texto como nota"
+  },
+  "webPagesOnly": {
+    "message": "TrakTrak solo guarda páginas web."
+  },
+  "language": {
+    "message": "Idioma"
+  },
+  "chromeLanguage": {
+    "message": "El de Chrome"
+  }
+}

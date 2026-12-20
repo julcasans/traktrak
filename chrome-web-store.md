@@ -17,7 +17,7 @@ Status: prepared 2026-12-14 (`user-storage-spec.md` §15 step 4), updated 2026-1
 | Name (from the manifest) | TrakTrak: save pages and tab groups |
 | Summary (from the manifest, ≤ 132 characters) | Save a page, a tab group or all open tabs to your TrakTrak reading list, kept in your own Google Drive, OneDrive or Dropbox. |
 | Category | Productivity → Tools (or Workflow & Planning) |
-| Language | English |
+| Language | English (and Spanish, below) |
 | Homepage URL | https://traktrak.link |
 | Support URL | https://traktrak.link/help |
 
@@ -55,6 +55,43 @@ Status: prepared 2026-12-14 (`user-storage-spec.md` §15 step 4), updated 2026-1
 | Screenshots (1 required, up to 5) | 1280 × 800 | 1. `store/1-popup.png`: the popup, with Save this page and the buttons for several tabs, over a window with a tab group (the window is drawn). 2. `store/2-choose-tags.png`: the tabs and a tag. 3. `store/3-close-tabs.png`: "Close saved tabs?" after saving. 4. `store/4-reading-list.png`: the list with the saved group as a category |
 | Small promo tile (optional) | 440 × 280 | The icon and "Save pages and tab groups to your own storage" |
 
+### Spanish listing
+
+The package has `_locales/es`, so the dashboard offers **Spanish** in the language menu of the Store listing tab. Choose it and paste these; people whose Chrome is in Spanish see them. Category, URLs and the Privacy practices tab are shared by all languages (the Spanish help and policy are at `https://traktrak.link/es/help` and `https://traktrak.link/es/privacy`).
+
+| Field | Value |
+|---|---|
+| Name (from `_locales/es`) | TrakTrak: guarda páginas y grupos de pestañas |
+| Summary (from `_locales/es`, ≤ 132 characters) | Guarda una página, un grupo o todas las pestañas en tu lista de lectura, en tu propio Google Drive, OneDrive o Dropbox. |
+| Screenshots | `store/es/1-popup.png` to `store/es/4-reading-list.png`, in the same order |
+| Small promo tile (optional) | The icon and "Guarda páginas y grupos de pestañas en tu propio almacenamiento" |
+
+**Description:**
+
+> Guarda la página en la que estás, o todas esas pestañas abiertas, en una lista de lectura que es tuya.
+>
+> TrakTrak guarda tu lista de lectura como un simple archivo en tu propio Google Drive, OneDrive o Dropbox. Nosotros nunca la vemos.
+>
+> Una página:
+>
+> • Haz clic en el botón, usa el atajo de teclado o haz clic derecho en la página. Elige una categoría, añade etiquetas y una nota, y guarda.
+> • Haz clic derecho en un enlace para guardarlo sin abrirlo.
+> • Selecciona un texto y haz clic derecho: la página se guarda con ese texto como nota.
+> • Si la página ya está en tu lista, TrakTrak te lo dice y te deja actualizarla.
+>
+> Muchas pestañas:
+>
+> • Guardar las pestañas seleccionadas: las que hayas elegido con Ctrl o ⌘ y un clic.
+> • Guardar este grupo: todas las pestañas del grupo actual van a tu lista, en una categoría que se llama como el grupo.
+> • Guardar todas las pestañas: las de todas las ventanas, cada una en la categoría de su grupo (Bandeja de entrada si no tiene).
+> • Añade etiquetas a todas a la vez antes de guardar.
+> • Las páginas que ya habías guardado se omiten, no se duplican.
+> • TrakTrak solo te ofrece cerrar las pestañas cuando tu lista ya está guardada. Si algo falla, tus pestañas siguen abiertas.
+>
+> La extensión no almacena ninguna lista ni contraseñas. Entrega la página o las pestañas a TrakTrak (app.traktrak.link) dentro de tu navegador, que las guarda en tu almacenamiento.
+>
+> Sin anuncios y sin seguimiento. Tus datos son tuyos: descarga el archivo, haz una copia o elimínalo de tu propio almacenamiento cuando quieras.
+
 ## 3. Privacy practices tab
 
 **Single purpose:**
@@ -68,7 +105,7 @@ Status: prepared 2026-12-14 (`user-storage-spec.md` §15 step 4), updated 2026-1
 | `tabs` | Reads the address and title of the page or tabs the user chooses to save, closes saved tabs afterwards if the user asks, and finds the tab that already shows the reading list. Only when the user opens the popup, or uses the shortcut or the right-click menu. |
 | `tabGroups` | Reads the names of tab groups, so each saved tab goes to a category named like its group. |
 | `contextMenus` | Adds the right-click entries that save the page, a link, or the page with the selected text as its note. |
-| `storage` | Keeps the page or the batch of tabs in session storage between the click and the moment the TrakTrak page asks for it (at most an hour; cleared when the browser closes). |
+| `storage` | Keeps the page or the batch of tabs in session storage between the click and the moment the TrakTrak page asks for it (at most an hour; cleared when the browser closes), and the language chosen in the popup, if any. |
 | Remote code | No. All code is in the package. |
 
 `externally_connectable` (not a permission, but reviewers see it): only `https://app.traktrak.link/*` may message the extension, to fetch a batch the user started and to close its saved tabs.

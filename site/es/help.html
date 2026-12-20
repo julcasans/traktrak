@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ayuda · TrakTrak</title>
+  <meta name="description" content="Cómo conectar tu almacenamiento, guardar y encontrar enlaces, llevarte tu lista y resolver problemas en TrakTrak.">
+  <link rel="canonical" href="https://traktrak.link/es/help">
+  <link rel="alternate" hreflang="en" href="https://traktrak.link/help">
+  <link rel="alternate" hreflang="es" href="https://traktrak.link/es/help">
+  <link rel="alternate" hreflang="x-default" href="https://traktrak.link/help">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_ES">
+  <meta property="og:site_name" content="TrakTrak">
+  <meta property="og:url" content="https://traktrak.link/es/help">
+  <meta property="og:title" content="Ayuda · TrakTrak">
+  <meta property="og:description" content="Cómo conectar tu almacenamiento, guardar y encontrar enlaces, llevarte tu lista y resolver problemas en TrakTrak.">
+  <meta property="og:image" content="https://traktrak.link/img/es/share.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="TrakTrak: tu lista de lectura, en tu propio Drive, OneDrive o Dropbox.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/logo/traktrak.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/fonts.css">
+  <link rel="stylesheet" href="/base.css">
+  <link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<div class="page">
+  <header>
+    <a class="brand" href="/es/"><img src="/logo/traktrak.svg" width="32" height="32" alt="">TrakTrak</a>
+    <nav aria-label="Principal">
+      <a href="/es/privacy">Privacidad</a>
+      <a href="/es/help" aria-current="page">Ayuda</a>
+      <a href="/help" hreflang="en" lang="en">English</a>
+      <a class="button" href="https://app.traktrak.link/">Abrir TrakTrak</a>
+    </nav>
+  </header>
+  <main class="text">
+    <h1>Ayuda</h1>
+    <ul>
+      <li><a href="#connect">Conecta tu almacenamiento</a></li>
+      <li><a href="#daily">Uso diario</a></li>
+      <li><a href="#elsewhere">Otro navegador u ordenador</a></li>
+      <li><a href="#file">Tu archivo</a></li>
+      <li><a href="#move">Llévate tu lista</a></li>
+      <li><a href="#disconnect">Desconectar</a></li>
+      <li><a href="#trouble">Si algo va mal</a></li>
+    </ul>
+
+    <h2 id="connect">1. Conecta tu almacenamiento</h2>
+    <p>Tu lista de lectura es un archivo en tu propio Google Drive, OneDrive o Dropbox. Nosotros nunca la almacenamos ni la vemos: TrakTrak la lee y la escribe en tu almacenamiento directamente desde tu navegador.</p>
+    <ol>
+      <li>Abre <a href="https://app.traktrak.link/">tu lista de lectura</a> y elige <strong>Google Drive</strong>, <strong>OneDrive</strong> o <strong>Dropbox</strong>.</li>
+      <li>Se abre una ventana de ese servicio. Inicia sesión si te lo pide y permite el acceso (<em>Continuar</em>, <em>Aceptar</em> o <em>Permitir</em>).</li>
+      <li>La ventana se cierra y aparece tu lista. La primera vez está vacía.</li>
+    </ol>
+    <p>TrakTrak solo puede acceder a su propio archivo, no al resto de tu almacenamiento:</p>
+    <ul>
+      <li><strong>Google Drive:</strong> solo los archivos que creó TrakTrak. Tu lista está en una carpeta llamada <code>TrakTrak</code> en Mi unidad. Puedes moverla o cambiarle el nombre: TrakTrak la seguirá encontrando.</li>
+      <li><strong>OneDrive:</strong> solo su propia carpeta, <code>Apps/TrakTrak</code>. La carpeta <code>Apps</code> puede tener un nombre en tu idioma.</li>
+      <li><strong>Dropbox:</strong> solo su propia carpeta, <code>Apps/TrakTrak</code>.</li>
+    </ul>
+    <p>Elige uno y quédate con él: cada servicio guarda su propia lista. Te conectas una vez en cada navegador, y la conexión se mantiene hasta que la desconectes. Para cambiar de servicio más adelante, consulta <a href="#move">Llévate tu lista</a>.</p>
+
+    <h2 id="daily">2. Uso diario</h2>
+    <p>Guardar y leer van directamente a tu almacenamiento.</p>
+    <h3>Guardar</h3>
+    <ul>
+      <li><strong>Una página, con la extensión (Chrome):</strong> haz clic en el botón de TrakTrak y elige <em>Guardar esta página</em>, o pulsa su atajo, Alt+Mayús+S (⌥⇧S en Mac). Para cambiar el atajo, abre <code>chrome://extensions/shortcuts</code>.</li>
+      <li><strong>Con el clic derecho (extensión):</strong> guarda la página, guarda un enlace sin abrirlo, o selecciona antes un texto para guardar la página con ese texto como nota.</li>
+      <li><strong>Una página, en cualquier navegador:</strong> instala el <a href="https://app.traktrak.link/bookmarklet">bookmarklet</a> y haz clic en él en cualquier página. Funciona en Chrome, Safari y Firefox.</li>
+      <li>Si la página ya está en tu lista, el formulario te lo dice y te deja actualizar su categoría, sus etiquetas y su nota.</li>
+      <li><strong>Muchas pestañas a la vez (Chrome):</strong> con la extensión de TrakTrak, elige <em>Guardar este grupo</em> o <em>Guardar todas las pestañas</em>. Para escoger tú las pestañas, mantén pulsada la tecla Ctrl (⌘ en Mac), haz clic en cada una y elige <em>Guardar las pestañas seleccionadas</em>. Tu lista de lectura se abre en una pestaña nueva con las pestañas que va a guardar; añade etiquetas si quieres y guarda. Cada pestaña va a la categoría que se llama como su grupo (Bandeja de entrada si no tiene). Solo cuando ya están guardadas te pregunta si quieres cerrarlas.</li>
+    </ul>
+    <h3>Leer y ordenar</h3>
+    <ul>
+      <li>Elige una categoría para ver sus enlaces, o elige <em>Etiquetas</em> para ver todas las etiquetas y seleccionar una o varias. Puedes mostrar los enlaces que tengan alguna de ellas o todas. La búsqueda abarca todas las categorías; las etiquetas reducen lo que ves.</li>
+      <li><strong>Archivar</strong> sirve para lo que ya has leído. Elige <em>Deshacer</em>, o pulsa ⌘Z (Ctrl+Z en Windows y Linux), para retroceder un cambio cada vez. También puedes desarchivarlo más adelante. Se puede deshacer hasta que vuelvas a cargar la lista de lectura.</li>
+      <li><strong>Eliminar</strong> quita un enlace de la lista. Para recuperarlo más adelante, restaura una versión anterior del archivo (consulta <a href="#file">Tu archivo</a>).</li>
+      <li><strong>Organizar</strong> cambia el nombre de categorías y etiquetas, y las combina. Te dice qué va a cambiar antes de que confirmes, y puedes deshacerlo.</li>
+    </ul>
+
+    <h2 id="elsewhere">3. Otro navegador u ordenador</h2>
+    <ol>
+      <li>Abre <a href="https://app.traktrak.link/">app.traktrak.link</a> en el otro navegador.</li>
+      <li>Elige el <em>mismo</em> servicio e inicia sesión con la <em>misma</em> cuenta.</li>
+      <li>Instala también ahí el <a href="https://app.traktrak.link/bookmarklet">bookmarklet</a>.</li>
+    </ol>
+    <p>Verás la misma lista en todas partes. Los cambios hechos en un navegador aparecen en los demás cuando vuelves a ellos o recargas la página.</p>
+    <p>Si dos navegadores guardan en el mismo momento, no se pierde ninguno de los cambios. En el caso poco frecuente de que un navegador sobrescriba un cambio de otro, el navegador que hizo el cambio lo detecta unos segundos después, o la próxima vez que abras la lista en él, y lo vuelve a guardar. Cuando lo hace, te avisa.</p>
+    <p>Cada navegador, y cada perfil del navegador, se conecta por separado. Una ventana privada olvida la conexión al cerrarla.</p>
+
+    <h2 id="file">4. Tu archivo</h2>
+    <ul>
+      <li>Tu lista es <code>links.json</code>, en la carpeta TrakTrak de tu almacenamiento. <em>Ajustes</em> muestra a qué servicio y cuenta estás conectado, con un enlace a la carpeta.</li>
+      <li><strong>Versiones anteriores:</strong> cada servicio conserva copias anteriores del archivo. Durante cuánto tiempo depende del servicio y de tu plan.
+        <ul>
+          <li>Google Drive: haz clic derecho en el archivo, elige <em>Información del archivo</em> y luego <em>Gestionar versiones</em>.</li>
+          <li>OneDrive: haz clic derecho en el archivo y elige <em>Historial de versiones</em>.</li>
+          <li>Dropbox: abre el menú del archivo y elige <em>Historial de versiones</em>.</li>
+        </ul>
+      </li>
+      <li><strong>Una copia para ti:</strong> elige <em>Exportar</em> en Ajustes, o descarga <code>links.json</code> de tu almacenamiento. Es JSON sin más y se puede leer sin TrakTrak.</li>
+      <li>No edites el archivo a mano mientras la lista esté abierta en algún sitio. Si deja de ser una lista de lectura válida, TrakTrak no guarda nada encima y muestra un error.</li>
+      <li>Si eliminas el archivo o su carpeta, la lista vuelve a empezar vacía. Para recuperarla, restaura el archivo desde la papelera de tu almacenamiento.</li>
+    </ul>
+
+    <h2 id="move">5. Llévate tu lista</h2>
+    <ul>
+      <li><strong>A otro servicio:</strong> en <em>Ajustes</em>, elige <em>Exportar</em> para guardar tu lista en un archivo. Elige <em>Desconectar</em>, conecta el otro servicio, vuelve a abrir <em>Ajustes</em> y elige <em>Importar…</em> con ese archivo.</li>
+      <li><strong>Desde la versión de TrakTrak para GitHub:</strong> descarga <code>data/links.json</code> de tu repositorio y elige <em>Importar…</em> en Ajustes.</li>
+      <li>Importar añade los enlaces que aún no están en tu lista, con sus categorías, etiquetas, notas y fechas. Los que ya están se quedan como están, así que importar dos veces el mismo archivo no cambia nada.</li>
+    </ul>
+
+    <h2 id="disconnect">6. Desconectar</h2>
+    <ul>
+      <li><strong>En un navegador:</strong> abre <em>Ajustes</em> y elige <em>Desconectar</em>. Este navegador olvida la conexión. Con Google Drive y Dropbox también se retira el acceso de TrakTrak. En OneDrive, Microsoft no permite que una aplicación retire su propio acceso, así que usa la opción siguiente para hacerlo. Tu lista se queda en tu almacenamiento.</li>
+      <li><strong>En todas partes a la vez:</strong> quita TrakTrak en tu cuenta. Todos los navegadores te pedirán entonces que vuelvas a conectarte.
+        <ul>
+          <li>Google: <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener noreferrer">Aplicaciones y servicios de terceros</a>.</li>
+          <li>Microsoft (cuenta personal): <a href="https://account.live.com/consent/Manage" target="_blank" rel="noopener noreferrer">Aplicaciones y servicios que pueden acceder a tus datos</a>. Cuenta profesional o educativa: <a href="https://myapps.microsoft.com" target="_blank" rel="noopener noreferrer">Mis aplicaciones</a>, o pregunta a tu administrador.</li>
+          <li>Dropbox: <em>Configuración</em> y luego <em>Aplicaciones conectadas</em>.</li>
+        </ul>
+      </li>
+      <li>Si el ordenador es compartido o lo has perdido, usa la segunda opción.</li>
+    </ul>
+
+    <h2 id="trouble">7. Si algo va mal</h2>
+    <ul>
+      <li><strong>No pasa nada al elegir un servicio:</strong> puede que el navegador haya bloqueado la ventana, o que se haya abierto detrás de la lista de lectura. Permite las ventanas emergentes de <code>app.traktrak.link</code> e inténtalo de nuevo.</li>
+      <li><strong>La ventana de inicio de sesión muestra un mensaje en vez de cerrarse:</strong> léelo ahí. “No está configurado en este servidor” significa que ese servicio aún no está disponible en TrakTrak; elige otro.</li>
+      <li><strong>“Ya no está conectado”:</strong> se retiró el acceso, o llevas mucho tiempo sin usar este navegador. Elige el mismo servicio para volver a conectarte; tu lista sigue ahí.</li>
+      <li><strong>“No se pudo contactar con…”:</strong> comprueba tu conexión a internet y reinténtalo.</li>
+      <li><strong>“… está lleno”:</strong> libera espacio en tu almacenamiento; la lista en sí ocupa muy poco.</li>
+      <li><strong>“La lista no dejaba de cambiar”:</strong> otro navegador estaba guardando en ese mismo momento. Inténtalo de nuevo.</li>
+      <li><strong>“Otro navegador sobrescribió un cambio hecho aquí. Se ha vuelto a guardar.”:</strong> no tienes que hacer nada; TrakTrak ya lo ha reparado.</li>
+      <li><strong>“… no se pudo volver a guardar”:</strong> otro navegador sobrescribió un cambio hecho aquí y ese cambio ya no se puede aplicar, normalmente porque allí se eliminó el enlace. Revisa la lista y repite el cambio si todavía lo quieres.</li>
+      <li><strong>Una cuenta profesional o educativa de Microsoft dice que necesita la aprobación del administrador:</strong> tu organización decide qué aplicaciones puedes usar. Pregunta a su administrador o usa una cuenta personal.</li>
+      <li><strong>La lista está vacía en un navegador nuevo:</strong> comprueba que elegiste el mismo servicio e iniciaste sesión con la misma cuenta (Ajustes muestra ambos).</li>
+    </ul>
+  </main>
+  <footer>
+    <a href="/es/privacy">Política de privacidad</a>
+    <a href="/es/terms">Condiciones</a>
+    <a href="/es/help">Ayuda</a>
+    <a href="/es/pocket-alternative">Alternativa a Pocket</a>
+    <a href="https://github.com/julcasans/traktrak">Código fuente</a>
+    <a href="https://ko-fi.com/julcasans">Apoya TrakTrak</a>
+    <a href="mailto:support@traktrak.link">support@traktrak.link</a>
+  </footer>
+</div>
+</body>
+</html>

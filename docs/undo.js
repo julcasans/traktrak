@@ -2,6 +2,16 @@
 // Only values that still hold what the change left are restored, so an undo
 // never overwrites a newer edit made here or in another browser.
 
+import { tr } from './i18n.js';
+
+// The change is already undone, or the links have newer values.
+export class NothingToUndoError extends Error {
+  constructor() {
+    super(tr('Nothing to undo: those links have changed since.'));
+    this.name = 'NothingToUndoError';
+  }
+}
+
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const shape = (link) => ({ category: link.category, tags: [...link.tags] });
 
@@ -38,7 +48,7 @@ export function revertTaxonomy(data, record) {
     }
     if (changed) restored++;
   }
-  if (record.links.length && !restored) throw new Error('Nothing to undo: those links have changed since.');
+  if (record.links.length && !restored) throw new NothingToUndoError();
   // Remove first, so a renamed category goes back to its old place (and colour).
   for (const name of record.added) {
     if (!data.links.some((l) => l.category === name)) {
@@ -61,6 +71,6 @@ export function revertArchive(data, items) {
     link.archivedAt = from;
     restored++;
   }
-  if (!restored) throw new Error('Nothing to undo: those links have changed since.');
+  if (!restored) throw new NothingToUndoError();
   return restored;
 }

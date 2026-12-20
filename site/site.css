@@ -8,6 +8,14 @@ nav a:hover { background: var(--line); }
 nav a[aria-current] { background: var(--text); color: var(--bg); font-weight: 700; }
 .button, nav a.button { display: inline-flex; align-items: center; min-height: 2.75rem; padding-inline: 1.35rem; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-weight: 600; text-decoration: none; }
 .button:hover, nav a.button:hover { background: color-mix(in oklch, var(--accent), var(--text) 18%); }
+/* On a phone the button sits next to the name, and the links have their own line. */
+@media (max-width: 34rem) {
+  header { justify-content: flex-start; }
+  header nav { display: contents; }
+  header nav a.button { order: -1; margin-inline-start: auto; }
+  header .brand { order: -2; }
+  header nav a:not(.button) { margin-inline-start: -0.75rem; }
+}
 
 .hero { padding-block: clamp(2.5rem, 7vw, 5rem) clamp(2rem, 5vw, 3.5rem); }
 .hero h1 { max-width: 17ch; margin: 0; font-size: clamp(2.5rem, 7.2vw, 5rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1.02; }

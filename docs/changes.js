@@ -8,7 +8,8 @@ import {
   DuplicateError, addLink, updateLink, setArchived, deleteLink, mergeData, importItems,
   createCategory, renameCategory, mergeCategory, deleteCategory, renameTag, findCategory,
 } from './core.js';
-import { snapshot, diffTaxonomy, revertTaxonomy, revertArchive } from './undo.js';
+import { snapshot, diffTaxonomy, revertTaxonomy, revertArchive, NothingToUndoError } from './undo.js';
+import { tr } from './i18n.js';
 
 // Category and tag changes return what they did, so the page can offer to undo it.
 // `already(data, change)` says whether the list already shows the change's effect.
@@ -68,7 +69,7 @@ const OPS = {
     (data, { from }) => !hasTag(data, from),
   ),
   mergeTag: taxonomy((data, { from, into }) => {
-    if (from === into) throw new Error('Choose two different tags.');
+    if (from === into) throw new Error(tr('Choose two different tags.'));
     renameTag(data, from, into);
   }, (data, { from }) => !hasTag(data, from)),
   // Undo. Both only restore values that still hold what the change left.
@@ -81,7 +82,7 @@ function tolerate(repair, run) {
   try {
     return run();
   } catch (error) {
-    if (repair && error.message.startsWith('Nothing to undo')) return 0;
+    if (repair && error instanceof NothingToUndoError) return 0;
     throw error;
   }
 }

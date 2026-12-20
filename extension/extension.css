@@ -6,4 +6,6 @@ h2 { font-size: 0.9rem; margin: 1.1rem 0 0.5rem; }
 .actions { justify-content: flex-start; }
 .hint { margin-block: 0.5rem 0; }
 .status:empty { display: none; }
-.foot { margin: 1rem 0 0; border-top: 1px solid var(--line); padding-top: 0.75rem; }
+.foot { margin: 1rem 0 0; border-top: 1px solid var(--line); padding-top: 0.75rem; display: grid; gap: 0.75rem; justify-items: start; }
+.foot label { display: flex; align-items: center; gap: 0.5rem; }
+.foot select { width: auto; font-size: inherit; padding-block: 0.2rem; }

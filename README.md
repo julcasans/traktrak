@@ -34,11 +34,13 @@ This project starts from the code of a personal, GitHub-hosted version of the ap
 
 - Test: `node --test tests/*.test.mjs`
 - Run the page and the token broker together: `node scripts/dev.mjs`, then open http://localhost:8788 (use `localhost`, not `127.0.0.1`). Copy `.dev.vars.example` to `.dev.vars` and fill it in for the providers you want to try; §4–5 of [dropbox-spec.md](dropbox-spec.md), [google-drive-spec.md](google-drive-spec.md) and [onedrive-spec.md](onedrive-spec.md) explain where each value comes from. A provider without keys shows "not set up on this server" when chosen. The broker is loaded when the server starts: restart it after editing `functions/`.
+- Public site: after editing a page of `site/`, edit its Spanish version in `site/es/` too; `tests/headers.test.mjs` compares their sections and links, not the wording.
+- Languages (English and Spanish): the English text in the code is the key, `tr('Saved.')`, and `docs/es.js` has the translations; `tests/i18n.test.mjs` fails if one is missing. For another language, add a dictionary like `es.js`, list it in `docs/locale.js`, add it to the broker (`functions/auth/`) and add `extension/_locales/<code>/`, listed in `extension/language.js`. Add the public site in that language too, with the same file names in `site/<code>/` (the app links to `traktrak.link/<code>/help`) and its pictures with `node scripts/screenshots.mjs`. The category `Inbox` is translated only on screen (`categoryLabel`), never in the file.
 - Deploy: Cloudflare Pages with `wrangler.toml` (static `docs/`, broker in `functions/`); set the same variables as encrypted environment variables.
 - Run the public site: `node scripts/dev.mjs 8789 site`, then open http://localhost:8789.
 - Response headers are in `docs/_headers` and `site/_headers`; the dev server sends them too. The broker sends its own.
 - Deploy the public site: a second Cloudflare Pages project on this repository with root directory `site`, no build command and build output directory `.`.
-- After editing `docs/core.js`, `base.css`, `fonts.css` or the fonts, run `scripts/sync-shared.sh`.
+- After editing `docs/core.js`, `i18n.js`, `base.css`, `fonts.css` or the fonts, run `scripts/sync-shared.sh`.
 - Extension: load `extension/` unpacked in `chrome://extensions` (Developer mode). An unpacked copy opens the dev server (`http://localhost:8788`) instead of `app.traktrak.link`.
 
 ## Licence

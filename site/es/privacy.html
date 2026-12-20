@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Política de privacidad · TrakTrak</title>
+  <meta name="description" content="Qué recibe y qué no recibe TrakTrak. Tu lista de lectura se queda en tu propio almacenamiento; nosotros nunca la vemos.">
+  <link rel="canonical" href="https://traktrak.link/es/privacy">
+  <link rel="alternate" hreflang="en" href="https://traktrak.link/privacy">
+  <link rel="alternate" hreflang="es" href="https://traktrak.link/es/privacy">
+  <link rel="alternate" hreflang="x-default" href="https://traktrak.link/privacy">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_ES">
+  <meta property="og:site_name" content="TrakTrak">
+  <meta property="og:url" content="https://traktrak.link/es/privacy">
+  <meta property="og:title" content="Política de privacidad · TrakTrak">
+  <meta property="og:description" content="Qué recibe y qué no recibe TrakTrak. Tu lista de lectura se queda en tu propio almacenamiento; nosotros nunca la vemos.">
+  <meta property="og:image" content="https://traktrak.link/img/es/share.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="TrakTrak: tu lista de lectura, en tu propio Drive, OneDrive o Dropbox.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/logo/traktrak.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/fonts.css">
+  <link rel="stylesheet" href="/base.css">
+  <link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<div class="page">
+  <header>
+    <a class="brand" href="/es/"><img src="/logo/traktrak.svg" width="32" height="32" alt="">TrakTrak</a>
+    <nav aria-label="Principal">
+      <a href="/es/privacy" aria-current="page">Privacidad</a>
+      <a href="/es/help">Ayuda</a>
+      <a href="/privacy" hreflang="en" lang="en">English</a>
+      <a class="button" href="https://app.traktrak.link/">Abrir TrakTrak</a>
+    </nav>
+  </header>
+  <main class="text">
+    <h1>Política de privacidad</h1>
+    <p class="date">Última actualización: 20 de diciembre de 2026</p>
+    <p>TrakTrak guarda tu lista de lectura en tu propio Google Drive, OneDrive o Dropbox. No recibimos tu lista, no tenemos ninguna base de datos de usuarios, y no vendemos ni compartimos nada sobre ti.</p>
+    <p>Esta política se aplica a este sitio (<code>traktrak.link</code>), a la aplicación (<code>app.traktrak.link</code>) y a la extensión de TrakTrak para Chrome. El responsable de TrakTrak es Julio E. Castillo Anselmi. Contacto: <a href="mailto:privacy@traktrak.link">privacy@traktrak.link</a>.</p>
+
+    <h2>Tu lista de lectura</h2>
+    <p>La lista (direcciones, títulos, categorías, etiquetas, notas y fechas) es un archivo, <code>links.json</code>, en el almacenamiento que conectas. Tu navegador lo lee y lo escribe ahí directamente. Nunca pasa por nuestro servidor, así que no podemos verla, perderla ni entregarla a nadie. Tu proveedor de almacenamiento la conserva según su propia política de privacidad.</p>
+
+    <h2>Lo que gestiona nuestro servidor</h2>
+    <p>Cuando conectas un servicio, nuestro servidor completa el inicio de sesión con Google, Microsoft o Dropbox. Más adelante renueva tu acceso, y lo retira cuando te desconectas si el servicio lo permite. Para ello, los códigos de inicio de sesión y los tokens de acceso pasan por él. Los usa para esa petición y no almacena ninguno.</p>
+    <p>El token que mantiene tu conexión se guarda en tu propio navegador, en una cookie que está cifrada, que los scripts de la página no pueden leer y que solo se envía a nuestra dirección de inicio de sesión.</p>
+
+    <h2>Qué pedimos a cada servicio y por qué</h2>
+    <div class="table" tabindex="0" role="region" aria-label="Permisos por servicio">
+    <table>
+      <thead><tr><th scope="col">Servicio</th><th scope="col">Permiso</th><th scope="col">Para qué se usa</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Google Drive</th><td><code>drive.file</code>: solo los archivos que creó TrakTrak</td><td>Crear, leer y actualizar tu lista</td></tr>
+        <tr><th scope="row">OneDrive</th><td><code>Files.ReadWrite.AppFolder</code>: solo la carpeta propia de TrakTrak</td><td>Crear, leer y actualizar tu lista</td></tr>
+        <tr><th scope="row">OneDrive</th><td><code>User.Read</code>: tu perfil básico</td><td>Mostrar en Ajustes qué cuenta está conectada</td></tr>
+        <tr><th scope="row">OneDrive</th><td><code>offline_access</code></td><td>Mantener la conexión sin que vuelvas a iniciar sesión</td></tr>
+        <tr><th scope="row">Dropbox</th><td>Carpeta de la aplicación: solo la carpeta propia de TrakTrak</td><td>Crear, leer y actualizar tu lista</td></tr>
+        <tr><th scope="row">Dropbox</th><td><code>account_info.read</code>: tu perfil básico</td><td>Mostrar en Ajustes qué cuenta está conectada</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p>Ajustes muestra el nombre y la dirección de correo de la cuenta conectada, en los tres servicios. Tu navegador se los pide directamente al servicio; no llegan a nuestro servidor.</p>
+
+    <h2>Datos de usuario de Google</h2>
+    <p>El uso que TrakTrak hace de la información recibida de las API de Google, y su transferencia a cualquier otra aplicación, cumplirán la <a href="https://developers.google.com/terms/api-services-user-data-policy">Política de Datos de Usuario de los Servicios de API de Google</a>, incluidos los requisitos de Uso Limitado.</p>
+    <p>Usamos estos datos solo para ofrecerte la lista de lectura que ves. No los usamos para publicidad, no los vendemos, no los usamos para entrenar modelos de IA y ninguna persona de nuestra parte los lee.</p>
+
+    <h2>La extensión de Chrome</h2>
+    <p>Cuando guardas una página, un enlace o varias pestañas, la extensión lee sus direcciones y títulos, y los nombres de los grupos de pestañas. Si eliges guardar una página con el texto que has seleccionado, también lee ese texto. Los conserva en el almacenamiento de sesión de tu navegador durante una hora como máximo, hasta que la página de TrakTrak en el mismo navegador los recoge y los guarda en tu almacenamiento. No llegan a ningún servidor nuestro.</p>
+    <p>La extensión solo actúa cuando la usas: cuando abres su ventana, pulsas su atajo o la eliges en el menú del clic derecho. Al abrir su ventana, lee la dirección de la pestaña actual para saber si se puede guardar. <em>Abrir mi lista de lectura</em> busca entre tus pestañas abiertas la que ya la muestra. Si eliges un idioma en su ventana, conserva esa elección en tu navegador.</p>
+
+    <h2>El bookmarklet</h2>
+    <p>El bookmarklet pasa la dirección y el título de la página a TrakTrak en una parte de la dirección que los navegadores no envían a los servidores. Los bookmarklets instalados antes del 20 de diciembre de 2026 los envían a nuestro proveedor de alojamiento, Cloudflare, como parte de la petición de la página; no los registramos ni los conservamos. <a href="https://app.traktrak.link/bookmarklet">Vuelve a instalar el bookmarklet</a> para evitarlo.</p>
+    <p>El uso de la información recibida de las API de Chrome cumplirá la <a href="https://developer.chrome.com/docs/webstore/program-policies/user-data-faq">Política de Datos de Usuario de Chrome Web Store</a>, incluidos los requisitos de Uso Limitado.</p>
+
+    <h2>Lo que se queda en tu navegador</h2>
+    <ul>
+      <li>Dos tipos de cookie, solo para iniciar sesión: una temporal que dura diez minutos, y la cifrada que mantiene tu conexión. Esta dura hasta 400 días desde tu último uso, o hasta que te desconectes.</li>
+      <li>En el almacenamiento local del navegador: qué servicio elegiste, el idioma que elegiste en Ajustes (si elegiste alguno), la última categoría que abriste y los cambios que acabas de hacer, que se conservan hasta 30 días, mientras no se confirme que están en tu archivo.</li>
+      <li>En el almacenamiento de sesión, hasta que cierras la pestaña: un token de acceso a tu almacenamiento de corta duración, y la página que estás guardando con el bookmarklet.</li>
+    </ul>
+    <p>No usamos analíticas, ni publicidad, ni cookies de seguimiento.</p>
+
+    <h2>Registros del servidor</h2>
+    <p>Cuando falla un inicio de sesión o una renovación, nuestro servidor registra qué servicio era, el paso que falló, el estado y el mensaje de error del servicio, sin las direcciones de correo. Solo lo usamos para encontrar y corregir fallos.</p>
+    <p>Nuestro proveedor de alojamiento, Cloudflare, trata datos técnicos de cada visita, como tu dirección IP y el tipo de navegador, para entregar las páginas y protegerlas de ataques. Lo hace como proveedor de servicios nuestro; consulta la <a href="https://www.cloudflare.com/privacypolicy/">política de privacidad de Cloudflare</a>. No usamos ningún otro proveedor de servicios para la aplicación.</p>
+
+    <h2>Donaciones y correo</h2>
+    <p>Las donaciones se hacen en Ko-fi, según la política de privacidad del propio Ko-fi. Si nos escribes, usamos tu dirección y tu mensaje solo para responderte.</p>
+
+    <h2>Desconectar y eliminar</h2>
+    <ul>
+      <li><strong>En un navegador:</strong> elige <em>Desconectar</em> en Ajustes. Esto elimina la cookie. En Google Drive y Dropbox también retira el acceso de TrakTrak; Microsoft no permite que una aplicación lo haga, así que usa la opción siguiente.</li>
+      <li><strong>En todas partes:</strong> quita TrakTrak en tu <a href="https://myaccount.google.com/connections">cuenta de Google</a>, en tu <a href="https://account.live.com/consent/Manage">cuenta de Microsoft</a>, o en <em>Configuración, Aplicaciones conectadas</em> en Dropbox.</li>
+      <li><strong>Tu lista:</strong> elimina la carpeta TrakTrak de tu almacenamiento. Nosotros no tenemos ninguna copia.</li>
+    </ul>
+
+    <h2>Tus derechos</h2>
+    <p>Puedes tener derecho a ver, corregir o eliminar los datos personales sobre ti, a oponerte a su uso y a presentar una reclamación ante tu autoridad de protección de datos. Tu lista ya está en tus manos; para cualquier otra cosa, escribe a <a href="mailto:privacy@traktrak.link">privacy@traktrak.link</a>.</p>
+
+    <h2>Cambios</h2>
+    <p>Si esta política cambia, la nueva versión estará aquí con una fecha nueva. Las versiones anteriores están en el <a href="https://github.com/julcasans/traktrak/commits/main/site/es/privacy.html">historial público de esta página</a>.</p>
+  </main>
+  <footer>
+    <a href="/es/privacy">Política de privacidad</a>
+    <a href="/es/terms">Condiciones</a>
+    <a href="/es/help">Ayuda</a>
+    <a href="/es/pocket-alternative">Alternativa a Pocket</a>
+    <a href="https://github.com/julcasans/traktrak">Código fuente</a>
+    <a href="https://ko-fi.com/julcasans">Apoya TrakTrak</a>
+    <a href="mailto:support@traktrak.link">support@traktrak.link</a>
+  </footer>
+</div>
+</body>
+</html>
