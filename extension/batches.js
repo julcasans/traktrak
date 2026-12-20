@@ -9,7 +9,8 @@ async function all(now) {
   return Object.fromEntries(Object.entries(saved).filter(([, b]) => now - b.at < KEEP));
 }
 
-// `items` from collectTabs; `scope` is "group" or "all". Returns the batch ID.
+// `items` from collectTabs, or the one page of page.js. `scope` is "page", "selected", "group" or
+// "all". Returns the batch ID.
 export async function putBatch(items, scope, now = Date.now()) {
   const id = crypto.randomUUID();
   await chrome.storage.session.set({ [KEY]: { ...(await all(now)), [id]: { items, scope, at: now } } });

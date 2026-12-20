@@ -40,7 +40,7 @@ async function start() {
 }
 
 function showForm(store, { items, scope }) {
-  heading.textContent = scope === 'group' ? 'Save this group' : 'Save all tabs';
+  heading.textContent = { selected: 'Save selected tabs', group: 'Save this group' }[scope] ?? 'Save all tabs';
   const message = status();
   const tags = tagInput();
   const submit = h('button', { type: 'submit', className: 'primary' }, `Save ${plural(items.length, 'tab')}`);

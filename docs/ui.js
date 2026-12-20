@@ -110,8 +110,9 @@ export const say = (el, text, isError = false) => {
 };
 
 // The add form (spec §6).
+// `note` is text to start the note with (the selection, from the extension).
 // `onDisconnected` runs when the browser has lost its connection to the storage.
-export async function mountAddForm(root, { store, url = '', title = '', onSaved, onDisconnected }) {
+export async function mountAddForm(root, { store, url = '', title = '', note: text = '', onSaved, onDisconnected }) {
   const message = status();
   root.replaceChildren(message);
   say(message, 'Loading your list…');
@@ -121,7 +122,7 @@ export async function mountAddForm(root, { store, url = '', title = '', onSaved,
   } catch (error) {
     if (error.name === 'NotConnectedError' && onDisconnected) return onDisconnected();
     say(message, error.message, true);
-    root.append(h('button', { type: 'button', onclick: () => mountAddForm(root, { store, url, title, onSaved, onDisconnected }) }, 'Retry'));
+    root.append(h('button', { type: 'button', onclick: () => mountAddForm(root, { store, url, title, note: text, onSaved, onDisconnected }) }, 'Retry'));
     return;
   }
 
@@ -129,7 +130,7 @@ export async function mountAddForm(root, { store, url = '', title = '', onSaved,
   const titleInput = h('input', { type: 'text', value: title, autocomplete: 'off' });
   const category = categoryPicker();
   const tags = tagInput();
-  const note = h('textarea', { rows: 3 });
+  const note = h('textarea', { rows: 3, value: text });
   const notice = h('p', { className: 'notice', role: 'status', hidden: true });
   const submit = h('button', { type: 'submit', className: 'primary' }, 'Save');
   category.fill(data);
@@ -146,7 +147,9 @@ export async function mountAddForm(root, { store, url = '', title = '', onSaved,
     submit.textContent = found ? 'Update' : 'Save';
     category.fill(data, found?.category);
     tags.value = found?.tags ?? [];
-    note.value = found?.note ?? '';
+    // Text sent with the page goes after the saved note; nothing changes until the user saves.
+    const saved = found?.note ?? '';
+    note.value = saved.includes(text) ? saved : [saved, text].filter(Boolean).join('\n\n');
     titleInput.value = found ? found.title : title;
     if (found) {
       notice.textContent = `Already saved in ${found.category}${found.archivedAt ? ' (archived)' : ''}. `

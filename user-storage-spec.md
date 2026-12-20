@@ -200,19 +200,23 @@ Unchanged from `spec.md` §5–§6, except:
 
 ## 6. Bookmarklet
 
-Unchanged (`spec.md` §7): it opens `https://app.traktrak.link/add.html?url=…&title=…` in a popup. The popup is on the app's origin, so it gets an access token from the broker cookie like the main page. It works the same in Chrome, Safari and Firefox, and it is the main way to save a single link.
+Unchanged (`spec.md` §7): it opens `https://app.traktrak.link/add.html#url=…&title=…` in a popup. The page goes after `#`, which browsers do not send to the server (P2); since 2026-12-20, before that it went after `?`, and `add.js` still accepts those bookmarklets. `add.js` clears the address at once and keeps the page in `sessionStorage`, so a sign-in without a popup does not send it either. The popup is on the app's origin, so it gets an access token from the broker cookie like the main page. It works the same in Chrome, Safari and Firefox, and it is the way to save a single link where there is no extension.
 
-## 7. Chrome extension: tab groups only
+## 7. Chrome extension
 
-The extension keeps only what a bookmarklet cannot do: read tabs and tab groups (`spec.md` §8.2). It has **no storage code and no credentials**; the hosted page writes.
+Since 2.1.0 (S11) the extension saves single pages as well as tabs, so a Chrome user needs nothing else. It has **no storage code and no credentials**; the hosted page writes.
 
-1. The popup offers **Save this group** and **Save all tabs**.
-2. The extension collects the tabs (`extension/tabs.js`, unchanged), keeps them as a batch in `chrome.storage.session` (the service worker may stop meanwhile; batches expire after an hour) and opens `https://app.traktrak.link/import.html?ext=<extension id>&batch=<batch id>` in a new tab.
+**One page** (`extension/page.js`, `menus.js`): **Save this page** in the popup, the shortcut Alt+Shift+S, and the right-click menu (the page, a link, or the page with the selected text as its note). Each keeps the page as a batch of one, scope `page`, and opens `add.html?ext=<extension id>&batch=<batch id>` in a small window; the add form asks for it as in step 3 below. The address and title are never in the window's address. If the page is already saved, the selected text goes after its note and nothing changes until the user saves.
+
+**Several tabs:**
+
+1. The popup offers **Save selected tabs** (when more than one is selected), **Save this group** and **Save all tabs**.
+2. The extension collects the tabs (`extension/tabs.js`), keeps them as a batch in `chrome.storage.session` (the service worker may stop meanwhile; batches expire after an hour) and opens `https://app.traktrak.link/import.html?ext=<extension id>&batch=<batch id>` in a new tab.
 3. The page asks the extension for the batch through `chrome.runtime.sendMessage(<extension id>, …)`; the manifest's `externally_connectable` allows only the app origin, and the service worker checks the sender's origin again. The page shows the tabs and a tag field with the list's tags as suggestions (here rather than in the popup, which cannot read the list).
 4. The page saves the batch in one write (`importItems`, duplicates skipped) as a serializable change (`{ op: "import", items, tags }`, §3.2.1).
 5. Only after that write does the page ask "Close saved tabs?"; on yes it first waits for the check after writing (§3.2.1, which saves the batch again if another browser overwrote it), then asks the extension to close them, and the extension closes only tabs of that batch that still show the page that was saved (`spec.md` D12: a failure never loses tabs). The question is on the page because that is where the user is looking; the extension still closes nothing it was not told was saved.
 
-Removed: the single-tab add form, the context menu and `extension/storage.js`. Permissions: `tabs`, `tabGroups`, `storage` (for `chrome.storage.session` only); no host permissions. An unpacked copy also talks to the local dev server (`http://localhost:8788`); `scripts/pack-extension.sh` takes that address out of the store copy's manifest. The listing text and the permission justifications are in `chrome-web-store.md`. Distributed through the Chrome Web Store ($5 once); Edge, Brave and other Chromium browsers can install it from there.
+The popup also opens the reading list, in the tab that already shows it if there is one. Removed: `extension/storage.js`. Permissions: `tabs`, `tabGroups`, `contextMenus`, `storage` (for `chrome.storage.session` only); no host permissions. An unpacked copy also talks to the local dev server (`http://localhost:8788`); `scripts/pack-extension.sh` takes that address out of the store copy's manifest. The listing text and the permission justifications are in `chrome-web-store.md`. Distributed through the Chrome Web Store ($5 once); Edge, Brave and other Chromium browsers can install it from there.
 
 ---
 
@@ -274,10 +278,11 @@ Running costs: domain (about €1 a month), Cloudflare free tier, free provider 
 | S4 | Narrowest scopes: `drive.file`, `Files.ReadWrite.AppFolder`, Dropbox app folder. | Least access; `drive.file` avoids Google's restricted-scope assessment. |
 | S5 | Stateless token broker on the same origin; refresh tokens in an encrypted `HttpOnly` cookie. | Connect once per browser for all three providers; long-lived tokens out of page scripts; nothing stored. |
 | S6 | Online only, as today. | Simplest; offline can come later behind the same interface. |
-| S7 | Extension only for tab groups, delegating the write to the page. | Single links use the bookmarklet in every browser; the extension needs no credentials. |
+| S7 | Extension only for tab groups, delegating the write to the page. (Single pages added by S11.) | Single links use the bookmarklet in every browser; the extension needs no credentials. |
 | S8 | Free with donations; a paid version with more features, to be defined. | No per-user costs; paid features must not take the data. |
 | S9 | Cloudflare Pages plus Functions. | Static hosting and the broker on one origin, free tier. |
 | S10 | Conditional writes where the provider honours them (Drive through v2), plus a write log and a check after every write for all providers. | Drive and OneDrive honour conditional writes in practice but do not document them, and a silent failure would lose links. The write log keeps the app correct without that guarantee. |
+| S11 | From 2.1.0 the extension also saves single pages, links and selected text, through the hosted add form (2026-12-20). | With tab groups alone it offered little, and sent its users to install a bookmarklet. Still no credentials and no host permissions. All saving stays free; a paid version would be about what comes after saving. |
 
 ## 14. Reuse of the current code
 

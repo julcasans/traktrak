@@ -1,5 +1,9 @@
 body { width: 22rem; max-width: 100%; font-size: 0.9rem; }
 main { padding: 0.9rem 1rem; }
 h1 { font-size: 1.1rem; margin: 0 0 0.75rem; }
+h2 { font-size: 0.9rem; margin: 1.1rem 0 0.5rem; }
+#save-page { width: 100%; padding-block: 0.55rem; }
 .actions { justify-content: flex-start; }
 .hint { margin-block: 0.5rem 0; }
+.status:empty { display: none; }
+.foot { margin: 1rem 0 0; border-top: 1px solid var(--line); padding-top: 0.75rem; }

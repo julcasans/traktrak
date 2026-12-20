@@ -33,7 +33,7 @@
   </header>
   <main class="text">
     <h1>Privacy policy</h1>
-    <p class="date">Last updated 15 December 2026</p>
+    <p class="date">Last updated 20 December 2026</p>
     <p>TrakTrak keeps your reading list in your own Google Drive, OneDrive or Dropbox. We do not receive your list, we have no user database, and we do not sell or share anything about you.</p>
     <p>This policy covers this site (<code>traktrak.link</code>), the app (<code>app.traktrak.link</code>) and the TrakTrak extension for Chrome. TrakTrak is run by Julio E. Castillo Anselmi. Contact: <a href="mailto:privacy@traktrak.link">privacy@traktrak.link</a>.</p>
 
@@ -65,14 +65,18 @@
     <p>We use this data only to provide the reading list you see. We do not use it for advertising, do not sell it, do not use it to train AI models, and no person on our side reads it.</p>
 
     <h2>The Chrome extension</h2>
-    <p>When you choose <em>Save this group</em> or <em>Save all tabs</em>, the extension reads the addresses and titles of those tabs and the names of their groups. It holds them in your browser’s session storage for at most an hour, until the TrakTrak page in the same browser takes them and saves them to your storage. They do not reach a server of ours. The extension reads nothing at any other time.</p>
+    <p>When you save a page, a link or several tabs, the extension reads their addresses and titles, and the names of the tab groups. If you choose to save a page with the text you selected, it reads that text too. It holds them in your browser’s session storage for at most an hour, until the TrakTrak page in the same browser takes them and saves them to your storage. They do not reach a server of ours.</p>
+    <p>The extension acts only when you use it: when you open its window, press its shortcut or choose it in the right-click menu. Opening its window reads the address of the current tab, to tell whether it can be saved. <em>Open my reading list</em> looks through your open tabs for the one that already shows it.</p>
+
+    <h2>The bookmarklet</h2>
+    <p>The bookmarklet passes the address and title of the page to TrakTrak in a part of the address that browsers do not send to servers. Bookmarklets installed before 20 December 2026 send them to our host, Cloudflare, as part of the request for the page; we do not log or keep them. <a href="https://app.traktrak.link/bookmarklet">Install the bookmarklet again</a> to avoid it.</p>
     <p>The use of information received from Chrome’s APIs will adhere to the <a href="https://developer.chrome.com/docs/webstore/program-policies/user-data-faq">Chrome Web Store User Data Policy</a>, including the Limited Use requirements.</p>
 
     <h2>What stays in your browser</h2>
     <ul>
       <li>Two kinds of cookie, only for signing in: a temporary one that lasts ten minutes, and the encrypted one that keeps you connected. It lasts up to 400 days after your last use, or until you disconnect.</li>
       <li>In the browser’s local storage: which service you chose, the last category you opened, and changes you just made, kept for up to 30 days until they are confirmed to be in your file.</li>
-      <li>In session storage, until you close the tab: a short-lived access token for your storage.</li>
+      <li>In session storage, until you close the tab: a short-lived access token for your storage, and the page you are saving with the bookmarklet.</li>
     </ul>
     <p>We use no analytics, no advertising and no tracking cookies.</p>
 

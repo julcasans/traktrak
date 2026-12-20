@@ -66,7 +66,8 @@ const fakeApp = (list, items) => {
 };
 const fakeExtension = () => {
   window.chrome = {
-    tabs: { query: async () => [{ id: 1, groupId: 7 }] },
+    tabs: { query: async () => [{ id: 1, groupId: 7, url: 'https://en.wikipedia.org/wiki/Trams_in_Lisbon' }] },
+    commands: { getAll: async () => [{ name: 'save-page', shortcut: '⌥⇧S' }] },
     tabGroups: { TAB_GROUP_ID_NONE: -1, query: async () => [] },
     runtime: { id: 'a'.repeat(32) },
   };
@@ -175,8 +176,8 @@ try {
   // 1. The popup over a window with a tab group.
   const popups = {};
   for (const dark of [false, true]) {
-    const page = await open(`${EXTENSION}/popup`, { width: 352, height: 260, scale: 2, dark, fake: fakeExtension });
-    await page.wait(`document.getElementById('save-group')?.disabled === false`);
+    const page = await open(`${EXTENSION}/popup`, { width: 352, height: 420, scale: 2, dark, fake: fakeExtension });
+    await page.wait(`document.getElementById('page-hint')?.hidden === false`);
     popups[dark] = await page.shoot('html');
     await asWebp(dark ? 'popup-dark' : 'popup', popups[dark]);
     await page.close();

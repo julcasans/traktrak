@@ -3,13 +3,15 @@ import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { putBatch, getBatch, KEEP } from '../extension/batches.js';
 import { answer } from '../extension/messages.js';
+import { savePage, openList } from '../extension/page.js';
+import { menuClicked, commandPressed } from '../extension/menus.js';
 import { APP_ORIGIN, DEV_ORIGIN } from '../extension/app.js';
 import { extensionLink, cleanItems, MAX_TABS } from '../docs/extension.js';
 
 let log;
 function fakeChrome({ installType = 'normal', tabs = [] } = {}) {
   const session = {};
-  log = { removed: [] };
+  log = { removed: [], windows: [], tabs: [], shown: [], badges: [] };
   globalThis.chrome = {
     storage: { session: {
       get: async (key) => ({ [key]: structuredClone(session[key]) }),
@@ -18,10 +20,17 @@ function fakeChrome({ installType = 'normal', tabs = [] } = {}) {
     management: { getSelf: async () => ({ installType }) },
     tabs: {
       query: async () => tabs,
-      create: async () => {},
+      create: async ({ url }) => { log.tabs.push(url); },
+      update: async (id) => { log.shown.push(id); },
       remove: async (ids) => { log.removed.push(...ids); },
     },
-    windows: { getAll: async () => [{ id: 1 }] },
+    windows: {
+      getAll: async () => [{ id: 1 }],
+      create: async (options) => { log.windows.push(options); },
+      update: async () => {},
+    },
+    runtime: { id: 'a'.repeat(32) },
+    action: { setBadgeText: async ({ text }) => { log.badges.push(text); }, setTitle: async () => {} },
   };
 }
 beforeEach(() => fakeChrome());
@@ -70,6 +79,50 @@ test('keep forgets the batch without closing anything', async () => {
   assert.deepEqual(await answer({ type: 'batch', batch }, app), { error: 'gone' });
 });
 
+// What the add form receives for the window that was just opened.
+async function opened() {
+  const [{ url, type }] = log.windows;
+  assert.equal(type, 'popup');
+  const { origin, pathname, searchParams } = new URL(url);
+  assert.deepEqual([origin, pathname, [...searchParams.keys()]], [APP_ORIGIN, '/add.html', ['ext', 'batch']]);
+  const { items: [{ url: saved, title, note }], scope } = await answer({ type: 'batch', batch: searchParams.get('batch') }, app);
+  assert.equal(scope, 'page');
+  return { url: saved, title, note };
+}
+const tab = { id: 5, url: 'https://a.com/x', title: 'A' };
+
+test('one page opens the add form, with the page in the batch and not in the address', async () => {
+  await savePage({ key: 5, url: tab.url, title: 'A' });
+  assert.deepEqual(await opened(), { url: tab.url, title: 'A', note: '' });
+});
+
+test('the menu saves the page, a link, or the page with the selected text as its note', async () => {
+  for (const [info, expected] of [
+    [{ menuItemId: 'page' }, { url: tab.url, title: 'A', note: '' }],
+    [{ menuItemId: 'link', linkUrl: 'https://b.com' }, { url: 'https://b.com', title: '', note: '' }],
+    [{ menuItemId: 'selection', selectionText: 'a quote' }, { url: tab.url, title: 'A', note: 'a quote' }],
+  ]) {
+    fakeChrome();
+    await menuClicked(info, tab);
+    assert.deepEqual(await opened(), expected);
+  }
+});
+
+test('the shortcut saves web pages and marks the button on any other', async () => {
+  await commandPressed('save-page', { id: 1, url: 'chrome://settings' });
+  assert.deepEqual([log.windows.length, log.badges], [0, ['!']]);
+  await commandPressed('save-page', tab);
+  assert.equal((await opened()).url, tab.url);
+});
+
+test('the list opens in the tab that already has it, or in a new one', async () => {
+  await openList();
+  assert.deepEqual(log.tabs, [`${APP_ORIGIN}/`]);
+  fakeChrome({ tabs: [{ id: 3, url: `${APP_ORIGIN}/import?batch=1` }, { id: 4, url: `${APP_ORIGIN}/#tags`, windowId: 1 }] });
+  await openList();
+  assert.deepEqual([log.tabs, log.shown], [[], [4]]);
+});
+
 // --- the page's side ---
 
 const EXT = 'abcdefghijklmnopabcdefghijklmnop';
@@ -109,6 +162,13 @@ test('the page asks for the batch and close with the batch ID, and explains fail
 
   await assert.rejects(extensionLink(params(), fakeRuntime(() => undefined)).batch(), /did not answer/);
   await assert.rejects(extensionLink(params(), fakeRuntime(() => ({ error: 'gone' }))).batch(), /no longer waiting/);
+});
+
+test('the add form gets one page, with plain values only', async () => {
+  const page = (sent) => extensionLink(params(), fakeRuntime(() => ({ items: sent, scope: 'page' }))).page();
+  assert.deepEqual(await page([{ key: 5, url: 'https://a.com', title: 'A', note: 'a quote' }]), { url: 'https://a.com', title: 'A', note: 'a quote' });
+  assert.deepEqual(await page([{ key: 5, url: 'https://a.com', note: {} }]), { url: 'https://a.com', title: '', note: '' });
+  await assert.rejects(page([]), /no page/);
 });
 
 test('only plain tab values get through, and not too many', () => {

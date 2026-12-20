@@ -1,15 +1,18 @@
 {
   "manifest_version": 3,
-  "name": "TrakTrak: save tab groups",
+  "name": "TrakTrak: save pages and tab groups",
   "short_name": "TrakTrak",
-  "version": "2.0.0",
-  "description": "Save a tab group or all open tabs to your TrakTrak reading list, kept in your own Google Drive, OneDrive or Dropbox.",
-  "permissions": ["tabs", "tabGroups", "storage"],
+  "version": "2.1.0",
+  "description": "Save a page, a tab group or all open tabs to your TrakTrak reading list, kept in your own Google Drive, OneDrive or Dropbox.",
+  "permissions": ["tabs", "tabGroups", "storage", "contextMenus"],
   "background": { "service_worker": "background.js", "type": "module" },
   "action": {
-    "default_title": "Save tabs to TrakTrak",
+    "default_title": "Save to TrakTrak",
     "default_popup": "popup.html",
     "default_icon": { "16": "icons/16.png", "32": "icons/32.png" }
+  },
+  "commands": {
+    "save-page": { "suggested_key": { "default": "Alt+Shift+S" }, "description": "Save this page" }
   },
   "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
   "externally_connectable": { "matches": ["https://app.traktrak.link/*", "http://localhost:8788/*"] }

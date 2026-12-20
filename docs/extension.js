@@ -1,11 +1,13 @@
 // The page's side of the Chrome extension (user-storage-spec.md §7). The extension collects the
 // tabs and opens import.html?ext=<extension id>&batch=<batch id>; the page asks it for the batch,
-// saves it, and asks it to close the tabs that are now in the list. The extension answers only
-// this origin (its manifest's externally_connectable) and holds no credentials.
+// saves it, and asks it to close the tabs that are now in the list. A single page comes the same
+// way, to add.html?ext=…&batch=…. The extension answers only this origin (its manifest's
+// externally_connectable) and holds no credentials.
 
 const EXTENSION_ID = /^[a-p]{32}$/; // how Chrome writes extension IDs
 const BATCH_ID = /^[0-9a-f-]{36}$/; // crypto.randomUUID()
 export const MAX_TABS = 2000;
+const SCOPES = ['selected', 'group', 'all'];
 
 export class ExtensionError extends Error {
   constructor(message, code = '') {
@@ -37,16 +39,24 @@ export function extensionLink(params, runtime = globalThis.chrome?.runtime) {
   });
 
   return {
-    // { items: [{ key, url, title, category }], scope: "group" | "all" }
+    // { items: [{ key, url, title, category }], scope: "selected" | "group" | "all" }
     async batch() {
       const reply = await ask({ type: 'batch' });
-      return { items: cleanItems(reply.items), scope: reply.scope === 'group' ? 'group' : 'all' };
+      return { items: cleanItems(reply.items), scope: SCOPES.includes(reply.scope) ? reply.scope : 'all' };
+    },
+    // The one page of add.html: { url, title, note }.
+    async page() {
+      const { items } = await ask({ type: 'batch' });
+      const [item] = cleanItems(items);
+      if (!item) throw new ExtensionError('The extension sent no page to save.');
+      const note = items.find((i) => i?.key === item.key)?.note;
+      return { url: item.url, title: item.title, note: typeof note === 'string' ? note : '' };
     },
     // Closes the listed tabs that still show the page that was saved. Returns how many it closed.
     async close(listed) {
       return (await ask({ type: 'close', listed })).closed ?? 0;
     },
-    // The tabs stay open; the extension forgets the batch.
+    // Nothing is closed; the extension forgets the batch.
     keep: () => ask({ type: 'keep' }).catch(() => {}),
   };
 }

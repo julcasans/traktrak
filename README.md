@@ -24,7 +24,7 @@ This project starts from the code of a personal, GitHub-hosted version of the ap
 - `docs/` — the web UI: plain HTML, CSS and vanilla JS modules, no build step.
 - `site/` — the public site, `traktrak.link`: landing page, help, privacy policy, terms, logos. Deployed apart from the app.
 - `functions/auth/` — the token broker (a Cloudflare Pages Function).
-- `extension/` — Chrome extension (Manifest V3): saves tab groups through the hosted page, with no storage code of its own. `extension/shared/` holds copies of shared files from `docs/`.
+- `extension/` — Chrome extension (Manifest V3): saves pages and tab groups through the hosted page, with no storage code of its own. `extension/shared/` holds copies of shared files from `docs/`.
 - `tests/` — unit tests for the shared modules.
 - `scripts/sync-shared.sh` — copies the shared files into `extension/shared/` and `site/`.
 - `scripts/screenshots.mjs` — makes the store screenshots (`store/`) and the pictures of the landing page (`site/img/`).

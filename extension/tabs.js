@@ -1,10 +1,10 @@
 // Turns tabs into import items and closes the ones that are safely saved (spec §8.2).
 import { INBOX, normalizeUrl } from './shared/core.js';
+import { tabUrl } from './page.js';
 
-const tabUrl = (tab) => tab.url || tab.pendingUrl || '';
-
-export async function collectTabs(groupId) {
-  const tabs = await chrome.tabs.query(groupId === null ? { windowType: 'normal' } : { groupId });
+// `query` is what chrome.tabs.query takes: a group, the selected tabs or every normal window.
+export async function collectTabs(query) {
+  const tabs = await chrome.tabs.query(query);
   const groups = new Map((await chrome.tabGroups.query({})).map((g) => [g.id, (g.title ?? '').trim()]));
   return tabs.map((tab) => ({
     key: tab.id,
