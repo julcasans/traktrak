@@ -1,5 +1,6 @@
 import { extensionLink } from './extension.js';
 import { connectedStore, CHECK_AFTER } from './store.js';
+import { tr } from './i18n.js';
 import { h, mountAddForm, connectChoices } from './ui.js';
 
 const root = document.getElementById('root');
@@ -30,7 +31,7 @@ async function checkThenClose(store) {
     const { failed } = await store.check();
     if (failed.length) {
       root.append(h('p', { className: 'status error', role: 'alert' },
-        `Another browser changed your list at the same time, and this could not be saved again: ${failed[0].message}`));
+        tr('Another browser changed your list at the same time, and this could not be saved again: {reason}', { reason: failed[0].message })));
       return;
     }
   } catch { /* the reading list checks again when it next loads */ }

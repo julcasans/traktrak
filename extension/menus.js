@@ -1,16 +1,25 @@
 // The right-click menu and the keyboard shortcut (user-storage-spec.md §7). Both open the add form.
 import { canSave, savePage, tabUrl } from './page.js';
+import { loadTexts } from './language.js';
 
 const WEB = ['http://*/*', 'https://*/*'];
-const MENUS = [
-  { id: 'page', title: 'Save page to TrakTrak', contexts: ['page', 'image'], documentUrlPatterns: WEB },
-  { id: 'link', title: 'Save link to TrakTrak', contexts: ['link'], targetUrlPatterns: WEB },
-  { id: 'selection', title: 'Save page with this text as its note', contexts: ['selection'], documentUrlPatterns: WEB },
+const menus = (text) => [
+  { id: 'page', title: text('menuPage'), contexts: ['page', 'image'], documentUrlPatterns: WEB },
+  { id: 'link', title: text('menuLink'), contexts: ['link'], targetUrlPatterns: WEB },
+  { id: 'selection', title: text('menuSelection'), contexts: ['selection'], documentUrlPatterns: WEB },
 ];
 
-export async function createMenus() {
-  await chrome.contextMenus.removeAll();
-  for (const menu of MENUS) chrome.contextMenus.create(menu);
+// Writes the menu and the button's tooltip in the current language. One run at a time, because two
+// at once would create the same menu twice.
+let running = Promise.resolve();
+export function createMenus() {
+  running = running.catch(() => {}).then(async () => {
+    const text = await loadTexts();
+    await chrome.contextMenus.removeAll();
+    for (const menu of menus(text)) chrome.contextMenus.create(menu);
+    await chrome.action.setTitle({ title: text('saveToTrakTrak') });
+  });
+  return running;
 }
 
 export async function menuClicked(info, tab) {
@@ -27,7 +36,8 @@ export async function commandPressed(command, tab) {
     await savePage({ key: tab.id, url: tabUrl(tab), title: tab.title });
     return;
   }
+  const text = await loadTexts();
   // A browser page, not a web page. Chrome clears the mark when the tab goes to another page.
   await chrome.action.setBadgeText({ tabId: tab.id, text: '!' });
-  await chrome.action.setTitle({ tabId: tab.id, title: 'TrakTrak saves web pages only.' });
+  await chrome.action.setTitle({ tabId: tab.id, title: text('webPagesOnly') });
 }

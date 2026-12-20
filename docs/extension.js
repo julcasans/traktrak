@@ -4,6 +4,8 @@
 // way, to add.html?ext=…&batch=…. The extension answers only this origin (its manifest's
 // externally_connectable) and holds no credentials.
 
+import { tr } from './i18n.js';
+
 const EXTENSION_ID = /^[a-p]{32}$/; // how Chrome writes extension IDs
 const BATCH_ID = /^[0-9a-f-]{36}$/; // crypto.randomUUID()
 export const MAX_TABS = 2000;
@@ -27,10 +29,10 @@ export function extensionLink(params, runtime = globalThis.chrome?.runtime) {
   const ask = (message) => new Promise((resolve, reject) => {
     runtime.sendMessage(ext, { ...message, batch }, (reply) => {
       if (runtime.lastError || !reply) {
-        reject(new ExtensionError('The TrakTrak extension did not answer. Check that it is installed and turned on, then start again from it.', 'silent'));
+        reject(new ExtensionError(tr('The TrakTrak extension did not answer. Check that it is installed and turned on, then start again from it.'), 'silent'));
       } else if (reply.error) {
         reject(new ExtensionError(reply.error === 'gone'
-          ? 'These tabs are no longer waiting to be saved: they were saved already, or it has been more than an hour. Start again from the extension.'
+          ? tr('These tabs are no longer waiting to be saved: they were saved already, or it has been more than an hour. Start again from the extension.')
           : reply.error, reply.error));
       } else {
         resolve(reply);
@@ -48,7 +50,7 @@ export function extensionLink(params, runtime = globalThis.chrome?.runtime) {
     async page() {
       const { items } = await ask({ type: 'batch' });
       const [item] = cleanItems(items);
-      if (!item) throw new ExtensionError('The extension sent no page to save.');
+      if (!item) throw new ExtensionError(tr('The extension sent no page to save.'));
       const note = items.find((i) => i?.key === item.key)?.note;
       return { url: item.url, title: item.title, note: typeof note === 'string' ? note : '' };
     },
@@ -63,8 +65,8 @@ export function extensionLink(params, runtime = globalThis.chrome?.runtime) {
 
 // The extension is trusted to send tabs, but only plain values of the expected kinds get through.
 export function cleanItems(items) {
-  if (!Array.isArray(items)) throw new ExtensionError('The extension sent something that is not a list of tabs.');
-  if (items.length > MAX_TABS) throw new ExtensionError(`That is more than ${MAX_TABS} tabs. Save fewer at a time.`);
+  if (!Array.isArray(items)) throw new ExtensionError(tr('The extension sent something that is not a list of tabs.'));
+  if (items.length > MAX_TABS) throw new ExtensionError(tr('That is more than {max} tabs. Save fewer at a time.', { max: MAX_TABS }));
   return items
     .filter((i) => i && Number.isInteger(i.key) && typeof i.url === 'string')
     .map((i) => ({ key: i.key, url: i.url, title: String(i.title ?? ''), category: String(i.category ?? '') }));

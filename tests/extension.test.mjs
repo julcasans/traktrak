@@ -1,22 +1,30 @@
 // The extension's batches and messages (extension/) and the page's side of them (docs/extension.js).
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { putBatch, getBatch, KEEP } from '../extension/batches.js';
 import { answer } from '../extension/messages.js';
 import { savePage, openList } from '../extension/page.js';
-import { menuClicked, commandPressed } from '../extension/menus.js';
+import { createMenus, menuClicked, commandPressed } from '../extension/menus.js';
+import { chooseLanguage, loadTexts } from '../extension/language.js';
 import { APP_ORIGIN, DEV_ORIGIN } from '../extension/app.js';
 import { extensionLink, cleanItems, MAX_TABS } from '../docs/extension.js';
 
 let log;
 function fakeChrome({ installType = 'normal', tabs = [] } = {}) {
   const session = {};
-  log = { removed: [], windows: [], tabs: [], shown: [], badges: [] };
+  const local = {};
+  log = { menus: [], titles: [], removed: [], windows: [], tabs: [], shown: [], badges: [] };
   globalThis.chrome = {
     storage: { session: {
       get: async (key) => ({ [key]: structuredClone(session[key]) }),
       set: async (values) => Object.assign(session, structuredClone(values)),
+    }, local: {
+      get: async (key) => ({ [key]: local[key] }),
+      set: async (values) => Object.assign(local, values),
+      remove: async (key) => { delete local[key]; },
     } },
+    contextMenus: { removeAll: async () => { log.menus = []; }, create: ({ title }) => { log.menus.push(title); } },
     management: { getSelf: async () => ({ installType }) },
     tabs: {
       query: async () => tabs,
@@ -29,8 +37,9 @@ function fakeChrome({ installType = 'normal', tabs = [] } = {}) {
       create: async (options) => { log.windows.push(options); },
       update: async () => {},
     },
-    runtime: { id: 'a'.repeat(32) },
-    action: { setBadgeText: async ({ text }) => { log.badges.push(text); }, setTitle: async () => {} },
+    i18n: { getMessage: (key) => key },
+    runtime: { id: 'a'.repeat(32), getURL: (path) => path },
+    action: { setBadgeText: async ({ text }) => { log.badges.push(text); }, setTitle: async ({ title }) => { log.titles.push(title); } },
   };
 }
 beforeEach(() => fakeChrome());
@@ -121,6 +130,23 @@ test('the list opens in the tab that already has it, or in a new one', async () 
   fakeChrome({ tabs: [{ id: 3, url: `${APP_ORIGIN}/import?batch=1` }, { id: 4, url: `${APP_ORIGIN}/#tags`, windowId: 1 }] });
   await openList();
   assert.deepEqual([log.tabs, log.shown], [[], [4]]);
+});
+
+test('texts come in Chrome\'s language, or in the one chosen in the popup', async (t) => {
+  t.mock.method(globalThis, 'fetch', async (path) => new Response(await readFile(new URL(`../extension/${path}`, import.meta.url))));
+  assert.equal((await loadTexts())('savePage'), 'savePage'); // the fake chrome.i18n gives the key
+  await chooseLanguage('es');
+  assert.equal((await loadTexts())('saveSelectedCount', 3), 'Guardar 3 pestañas seleccionadas');
+  // Two runs at once leave one set of menus.
+  await Promise.all([createMenus(), createMenus()]);
+  assert.deepEqual(log.menus, ['Guardar página en TrakTrak', 'Guardar enlace en TrakTrak', 'Guardar página con este texto como nota']);
+  assert.equal(log.titles.at(-1), 'Guardar en TrakTrak');
+  await commandPressed('save-page', { id: 1, url: 'chrome://settings' });
+  assert.equal(log.titles.at(-1), 'TrakTrak solo guarda páginas web.');
+  await chooseLanguage('');
+  assert.equal((await loadTexts())('savePage'), 'savePage');
+  await chooseLanguage('xx'); // unknown: Chrome's
+  assert.equal((await loadTexts())('savePage'), 'savePage');
 });
 
 // --- the page's side ---

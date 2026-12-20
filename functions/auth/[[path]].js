@@ -117,6 +117,26 @@ async function unseal(env, purpose, text) {
   }
 }
 
+// --- language -----------------------------------------------------------------------------
+// The page says which language it shows (`lang` on start); the cookie carries it to the callback.
+
+const ES = {
+  'Connected to {name}. You can close this window.': 'Conectado a {name}. Puedes cerrar esta ventana.',
+  '{error} You can close this window and try again.': '{error} Puedes cerrar esta ventana e intentarlo de nuevo.',
+  'Back to TrakTrak': 'Volver a TrakTrak',
+  'The sign-in could not be completed (it expired or was started elsewhere).': 'No se pudo completar el inicio de sesión (caducó o se empezó en otro sitio).',
+  'Access to {name} was not allowed.': 'No se permitió el acceso a {name}.',
+  '{name} did not complete the sign-in.': '{name} no completó el inicio de sesión.',
+  '{name} could not be reached.': 'No se pudo contactar con {name}.',
+  'Signing in to {name} is not set up on this server.': 'El inicio de sesión en {name} no está configurado en este servidor.',
+};
+const say = (lang, text, params = {}) => ((lang === 'es' && ES[text]) || text).replace(/\{(\w+)\}/g, (all, key) => params[key] ?? all);
+// Without a page's choice (the cookie is gone), the browser's first language decides.
+const pickLang = (request, asked) => {
+  const wanted = asked ?? request.headers.get('Accept-Language') ?? '';
+  return /^es\b/i.test(wanted) ? 'es' : 'en';
+};
+
 // --- HTTP helpers -------------------------------------------------------------------------
 
 const readCookie = (request, name) => {
@@ -151,19 +171,19 @@ const escapeHtml = (text) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0
 // The page the provider sends the popup back to. It records the connection for this browser,
 // tells the page that opened it, and closes. Without a popup it goes back to where it started.
 // After a failure it stays open, so the message can be read.
-function callbackPage(result, cookies) {
+function callbackPage({ lang, ...result }, cookies) {
   const nonce = randomText(16);
   const message = result.ok
-    ? `Connected to ${result.name}. You can close this window.`
-    : `${result.error} You can close this window and try again.`;
+    ? say(lang, 'Connected to {name}. You can close this window.', result)
+    : say(lang, '{error} You can close this window and try again.', result);
   const data = JSON.stringify({ ...result, key: CONNECTION_KEY, channel: CHANNEL }).replaceAll('<', '\\u003c');
   const html = `<!doctype html>
-<html lang="en">
+<html lang="${lang}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer"><title>TrakTrak</title></head>
 <body>
 <p>${escapeHtml(message)}</p>
-<p><a href="${escapeHtml(result.back)}">Back to TrakTrak</a></p>
+<p><a href="${escapeHtml(result.back)}">${say(lang, 'Back to TrakTrak')}</a></p>
 <script type="application/json" id="result">${data}</script>
 <script nonce="${nonce}">
 const r = JSON.parse(document.getElementById('result').textContent);
@@ -233,6 +253,7 @@ async function start(request, env, provider, config) {
     verifier,
     mode: url.searchParams.get('mode') === 'page' ? 'page' : 'popup',
     back: safeReturn(url.searchParams.get('return')),
+    lang: pickLang(request, url.searchParams.get('lang')),
   });
   const target = new URL(config.authorize);
   target.search = new URLSearchParams({
@@ -254,8 +275,8 @@ async function callback(request, env, provider, config, fetchFn) {
   const url = new URL(request.url);
   const pending = await unseal(env, PENDING_COOKIE, readCookie(request, PENDING_COOKIE));
   const cookies = [clearCookie(PENDING_COOKIE)];
-  const result = { provider, name: config.name, mode: pending?.mode ?? 'popup', back: pending?.back ?? '/' };
-  const fail = (error) => callbackPage({ ...result, ok: false, error }, cookies);
+  const result = { provider, name: config.name, mode: pending?.mode ?? 'popup', back: pending?.back ?? '/', lang: pickLang(request, pending?.lang) };
+  const fail = (error) => callbackPage({ ...result, ok: false, error: say(result.lang, error, { name: config.name }) }, cookies);
 
   if (!pending || pending.provider !== provider || pending.state !== url.searchParams.get('state')) {
     logFailure(provider, 'callback', !pending
@@ -267,8 +288,8 @@ async function callback(request, env, provider, config, fetchFn) {
     logFailure(provider, 'callback', ['the provider returned', clean(url.searchParams.get('error')),
       clean(url.searchParams.get('error_description'))].filter(Boolean).join(' '));
     return fail(url.searchParams.get('error') === 'access_denied'
-      ? `Access to ${config.name} was not allowed.`
-      : `${config.name} did not complete the sign-in.`);
+      ? 'Access to {name} was not allowed.'
+      : '{name} did not complete the sign-in.');
   }
   const exchange = await tokenRequest(fetchFn, config, env, {
     grant_type: 'authorization_code',
@@ -278,7 +299,7 @@ async function callback(request, env, provider, config, fetchFn) {
   });
   if (!exchange.ok || !exchange.body.refresh_token) {
     logFailure(provider, 'code exchange', exchange.ok ? 'the answer has no refresh token' : describeAnswer(exchange));
-    return fail(exchange.unreachable ? `${config.name} could not be reached.` : `${config.name} did not complete the sign-in.`);
+    return fail(exchange.unreachable ? '{name} could not be reached.' : '{name} did not complete the sign-in.');
   }
   cookies.push(setCookie(TOKEN_COOKIE(provider), await seal(env, provider, { refresh: exchange.body.refresh_token }), TOKEN_SECONDS));
   return callbackPage({ ...result, ok: true }, cookies);
@@ -342,10 +363,11 @@ export async function handle(request, env, fetchFn = (...args) => fetch(...args)
   if (!config.clientId(env) || !config.clientSecret(env) || !env.COOKIE_KEY) {
     // The sign-in window says so, instead of showing an error code.
     if (action === 'start') {
+      const lang = pickLang(request, url.searchParams.get('lang'));
       return callbackPage({
         provider, name: config.name, mode: url.searchParams.get('mode') === 'page' ? 'page' : 'popup',
-        back: safeReturn(url.searchParams.get('return')), ok: false,
-        error: `Signing in to ${config.name} is not set up on this server.`,
+        back: safeReturn(url.searchParams.get('return')), ok: false, lang,
+        error: say(lang, 'Signing in to {name} is not set up on this server.', { name: config.name }),
       }, []);
     }
     return respond(500, { error: 'not_configured' });

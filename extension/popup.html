@@ -2,24 +2,27 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Save to TrakTrak</title>
+  <title data-i18n="saveToTrakTrak">Save to TrakTrak</title>
   <link rel="stylesheet" href="shared/base.css">
   <link rel="stylesheet" href="extension.css">
   <script type="module" src="popup.js"></script>
 </head>
 <body>
 <main>
-  <h1>Save to your reading list</h1>
-  <button type="button" id="save-page" class="primary">Save this page</button>
+  <h1 data-i18n="popupHeading">Save to your reading list</h1>
+  <button type="button" id="save-page" class="primary" data-i18n="savePage">Save this page</button>
   <p class="hint" id="page-hint" hidden></p>
-  <h2>Several tabs at once</h2>
+  <h2 data-i18n="severalTabs">Several tabs at once</h2>
   <div class="actions">
-    <button type="button" id="save-selected" hidden>Save selected tabs</button>
-    <button type="button" id="save-group">Save this group</button>
-    <button type="button" id="save-all">Save all tabs</button>
+    <button type="button" id="save-selected" hidden data-i18n="saveSelected">Save selected tabs</button>
+    <button type="button" id="save-group" data-i18n="saveGroup">Save this group</button>
+    <button type="button" id="save-all" data-i18n="saveAll">Save all tabs</button>
   </div>
   <p class="status" id="message" role="status"></p>
-  <p class="foot"><a href="#" id="open-list">Open my reading list</a></p>
+  <div class="foot">
+    <a href="#" id="open-list" data-i18n="openList">Open my reading list</a>
+    <label><span data-i18n="language">Language</span> <select id="language"></select></label>
+  </div>
 </main>
 </body>
 </html>

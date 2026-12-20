@@ -10,7 +10,7 @@
 // Use "localhost", not 127.0.0.1: browsers accept the broker's Secure cookie on http://localhost.
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { extname, join, resolve, sep } from 'node:path';
+import { dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseHeaders, headersFor } from './headers.mjs';
 import { handle } from '../functions/auth/[[path]].js';
@@ -64,7 +64,9 @@ async function serveFile({ pathname, search }, res) {
     res.writeHead(200, { ...headers, 'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream' });
     res.end(body);
   } catch {
-    const page = await readFile(join(site, '404.html')).catch(() => null);
+    // Like Pages: the 404.html of the nearest folder, so /es/… answers in Spanish.
+    let page = null;
+    for (let dir = dirname(file); !page && `${dir}${sep}`.startsWith(site + sep); dir = dirname(dir)) page = await readFile(join(dir, '404.html')).catch(() => null);
     res.writeHead(404, { ...headers, 'Content-Type': page ? TYPES['.html'] : 'text/plain' }).end(page ?? 'Not found');
   }
 }

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TrakTrak: una lista para leer después en tu propia nube</title>
+  <meta name="description" content="Aplicación gratuita para leer después, sin crear ninguna cuenta. Guarda páginas web desde cualquier navegador en tu propio Google Drive, OneDrive o Dropbox.">
+  <link rel="canonical" href="https://traktrak.link/es/">
+  <link rel="alternate" hreflang="en" href="https://traktrak.link/">
+  <link rel="alternate" hreflang="es" href="https://traktrak.link/es/">
+  <link rel="alternate" hreflang="x-default" href="https://traktrak.link/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_ES">
+  <meta property="og:site_name" content="TrakTrak">
+  <meta property="og:url" content="https://traktrak.link/es/">
+  <meta property="og:title" content="TrakTrak: una lista para leer después en tu propia nube">
+  <meta property="og:description" content="Aplicación gratuita para leer después, sin crear ninguna cuenta. Guarda páginas web desde cualquier navegador en tu propio Google Drive, OneDrive o Dropbox.">
+  <meta property="og:image" content="https://traktrak.link/img/es/share.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="TrakTrak: tu lista de lectura, en tu propio Drive, OneDrive o Dropbox.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/logo/traktrak.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/fonts.css">
+  <link rel="stylesheet" href="/base.css">
+  <link rel="stylesheet" href="/site.css">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "TrakTrak", "url": "https://traktrak.link/es/", "inLanguage": "es", "description": "Aplicación gratuita para leer después que guarda tu lista de lectura como un archivo en tu propio Google Drive, OneDrive o Dropbox.", "applicationCategory": "ProductivityApplication", "operatingSystem": "Any", "browserRequirements": "Requiere JavaScript", "image": "https://traktrak.link/img/es/share.png", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "sameAs": ["https://github.com/julcasans/traktrak"]}</script>
+</head>
+<body>
+<div class="page">
+  <header>
+    <a class="brand" href="/es/"><img src="/logo/traktrak.svg" width="32" height="32" alt="">TrakTrak</a>
+    <nav aria-label="Principal">
+      <a href="/es/privacy">Privacidad</a>
+      <a href="/es/help">Ayuda</a>
+      <a href="/" hreflang="en" lang="en">English</a>
+      <a class="button" href="https://app.traktrak.link/">Abrir TrakTrak</a>
+    </nav>
+  </header>
+  <main>
+    <div class="hero">
+      <h1>Tu lista de lectura, en tu propio Drive, OneDrive o Dropbox.</h1>
+      <p>TrakTrak es una aplicación gratuita para leer después que guarda páginas web desde cualquier navegador. La lista es un archivo en un almacenamiento que ya tienes. Nosotros nunca la vemos.</p>
+      <div class="start">
+        <a class="button" href="https://app.traktrak.link/">Empieza tu lista</a>
+        <span>Gratis y sin crear ninguna cuenta.</span>
+      </div>
+    </div>
+    <picture class="shot">
+      <source srcset="/img/es/list-dark.webp" media="(prefers-color-scheme: dark)">
+      <img src="/img/es/list.webp" width="1880" height="1103" alt="Una lista de lectura de TrakTrak: la categoría “Viaje a Lisboa” con cinco páginas guardadas, cada una con su sitio, su fecha y la etiqueta viajes.">
+    </picture>
+
+    <section class="hued lives" id="storage">
+      <h2>Está donde tú elijas</h2>
+      <p class="lead">Conecta un servicio. TrakTrak guarda ahí tu lista y solo puede acceder a su propio archivo, no al resto de tu almacenamiento.</p>
+      <dl class="places">
+        <div><dt>Google Drive</dt><dd><code>Mi unidad/TrakTrak/links.json</code> Solo los archivos que creó TrakTrak. Puedes moverlos o cambiarles el nombre: los seguirá encontrando.</dd></div>
+        <div><dt>OneDrive</dt><dd><code>Apps/TrakTrak/links.json</code> Solo la carpeta propia de TrakTrak.</dd></div>
+        <div><dt>Dropbox</dt><dd><code>Apps/TrakTrak/links.json</code> Solo la carpeta propia de TrakTrak.</dd></div>
+      </dl>
+      <p>Conecta la misma cuenta en otro navegador y verás la misma lista. Si quieres irte, llévate el archivo: es JSON sin más y se puede leer sin nosotros. Por eso también es una <a href="/es/pocket-alternative">alternativa a Pocket</a> duradera.</p>
+    </section>
+
+    <section class="hued save" id="save">
+      <h2>Una página, o todas esas pestañas</h2>
+      <div class="ways">
+        <div>
+          <h3>El bookmarklet, en cualquier navegador</h3>
+          <p>Arrastra un botón a la barra de marcadores de Chrome, Safari o Firefox. Haz clic en él en cualquier página, elige una categoría y etiquetas, y guarda.</p>
+          <h3>La extensión, para todo lo demás en Chrome</h3>
+          <p>Guarda la página en la que estás, un enlace sin abrirlo, o una página con el texto que has seleccionado como nota. O guarda un grupo de pestañas entero, las pestañas que selecciones o todas las que tengas abiertas. Cada grupo se convierte en una categoría. TrakTrak solo te ofrece cerrar las pestañas cuando tu lista ya está guardada, así que un fallo nunca hace que las pierdas.</p>
+          <p>La extensión llegará pronto a Chrome Web Store.</p>
+        </div>
+        <picture class="popup">
+          <source srcset="/img/es/popup-dark.webp" media="(prefers-color-scheme: dark)">
+          <img src="/img/es/popup.webp" width="704" height="700" loading="lazy" alt="La ventana de la extensión, con Guardar esta página en primer lugar y después Guardar este grupo y Guardar todas las pestañas.">
+        </picture>
+      </div>
+    </section>
+
+    <section class="hued see" id="privacy">
+      <h2>Lo que vemos: tu lista, no</h2>
+      <p class="lead">Tu navegador lee y escribe el archivo directamente en tu almacenamiento. Tus enlaces, títulos, notas y etiquetas nunca pasan por un servidor nuestro.</p>
+      <p>Nuestro servidor hace una sola cosa: completa tu inicio de sesión con Google, Microsoft o Dropbox y lo renueva. No almacena nada. No hay anuncios, ni analíticas, ni seguimiento. Los detalles están en la <a href="/es/privacy">política de privacidad</a>, y puedes comprobarlos en el <a href="https://github.com/julcasans/traktrak">código fuente</a>.</p>
+    </section>
+
+    <section class="hued free" id="support">
+      <h2>Gratis, y se mantiene con donaciones</h2>
+      <p class="lead">Si TrakTrak te resulta útil, puedes <a href="https://ko-fi.com/julcasans">apoyarlo en Ko-fi</a>.</p>
+      <p>El código está disponible bajo la <a href="https://github.com/julcasans/traktrak/blob/main/LICENSE">Functional Source License</a> (FSL-1.1-ALv2): puedes leerlo, ejecutarlo y modificarlo para cualquier cosa, excepto un producto que le haga la competencia. Cada versión pasa a Apache 2.0 dos años después de publicarse.</p>
+    </section>
+  </main>
+  <footer>
+    <a href="/es/privacy">Política de privacidad</a>
+    <a href="/es/terms">Condiciones</a>
+    <a href="/es/help">Ayuda</a>
+    <a href="/es/pocket-alternative">Alternativa a Pocket</a>
+    <a href="https://github.com/julcasans/traktrak">Código fuente</a>
+    <a href="https://ko-fi.com/julcasans">Apoya TrakTrak</a>
+    <a href="mailto:support@traktrak.link">support@traktrak.link</a>
+  </footer>
+</div>
+</body>
+</html>

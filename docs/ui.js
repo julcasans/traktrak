@@ -1,6 +1,8 @@
 // DOM pieces shared by the site, the bookmarklet popup and the extension.
 // User data only ever reaches the DOM as text or as properties, never as HTML.
-import { INBOX, DuplicateError, allTags, cleanTags, findDuplicate, findCategory, normalizeUrl, newId, now, validateData } from './core.js';
+import { tr, trn, trParts } from './i18n.js';
+import { LANGUAGES, chosenLanguage } from './locale.js';
+import { INBOX, categoryLabel, DuplicateError, allTags, cleanTags, findDuplicate, findCategory, normalizeUrl, newId, now, validateData } from './core.js';
 import { PROVIDERS, connect, disconnect } from './auth.js';
 
 // The donations page (user-storage-spec.md §8). site/index.html has the same address;
@@ -34,6 +36,9 @@ export const sortedCategories = (data) => [...data.categories].sort(
   (a, b) => (b === INBOX) - (a === INBOX) || a.localeCompare(b),
 );
 
+// Values stay as they are in the file; only the text is translated.
+export const categoryOptions = (names) => names.map((name) => [name, categoryLabel(name)]);
+
 export function tagInput(initial = []) {
   let tags = [...initial];
   let known = [];
@@ -44,7 +49,7 @@ export function tagInput(initial = []) {
 
   function render() {
     chips.replaceChildren(...tags.map((tag) => h('li', { className: 'chip' }, tag, h('button', {
-      type: 'button', ariaLabel: `Remove tag ${tag}`,
+      type: 'button', ariaLabel: tr('Remove tag {tag}', { tag }),
       onclick: () => { tags = tags.filter((t) => t !== tag); render(); input.focus(); },
     }, '×'))));
     datalist.replaceChildren(...known.filter((t) => !tags.includes(t)).map((t) => new Option(t)));
@@ -72,7 +77,7 @@ export function tagInput(initial = []) {
 
   return {
     element: h('div', { className: 'field' },
-      h('label', { htmlFor: input.id }, 'Tags (Enter or comma to add)'), chips, input, datalist),
+      h('label', { htmlFor: input.id }, tr('Tags (Enter or comma to add)')), chips, input, datalist),
     get value() { flush(); return [...tags]; },
     set value(next) { tags = [...next]; input.value = ''; render(); },
     setKnown(next) { known = next; render(); },
@@ -84,7 +89,7 @@ const NEW = '\u0000new';
 export function categoryPicker() {
   const select = h('select', {});
   const name = h('input', { type: 'text', autocomplete: 'off' });
-  const nameField = field('New category name', name);
+  const nameField = field(tr('New category name'), name);
   const sync = () => {
     const isNew = select.value === NEW;
     nameField.hidden = !isNew;
@@ -92,9 +97,9 @@ export function categoryPicker() {
   };
   select.addEventListener('change', () => { sync(); if (select.value === NEW) name.focus(); });
   return {
-    element: h('div', {}, field('Category', select), nameField),
+    element: h('div', {}, field(tr('Category'), select), nameField),
     fill(data, selected = INBOX) {
-      options(select, [...sortedCategories(data), [NEW, '+ New category']], findCategory(data, selected) ?? INBOX);
+      options(select, [...categoryOptions(sortedCategories(data)), [NEW, tr('+ New category')]], findCategory(data, selected) ?? INBOX);
       name.value = '';
       sync();
     },
@@ -115,14 +120,14 @@ export const say = (el, text, isError = false) => {
 export async function mountAddForm(root, { store, url = '', title = '', note: text = '', onSaved, onDisconnected }) {
   const message = status();
   root.replaceChildren(message);
-  say(message, 'Loading your list…');
+  say(message, tr('Loading your list…'));
   let data;
   try {
     ({ data } = await store.load());
   } catch (error) {
     if (error.name === 'NotConnectedError' && onDisconnected) return onDisconnected();
     say(message, error.message, true);
-    root.append(h('button', { type: 'button', onclick: () => mountAddForm(root, { store, url, title, note: text, onSaved, onDisconnected }) }, 'Retry'));
+    root.append(h('button', { type: 'button', onclick: () => mountAddForm(root, { store, url, title, note: text, onSaved, onDisconnected }) }, tr('Retry')));
     return;
   }
 
@@ -132,7 +137,7 @@ export async function mountAddForm(root, { store, url = '', title = '', note: te
   const tags = tagInput();
   const note = h('textarea', { rows: 3, value: text });
   const notice = h('p', { className: 'notice', role: 'status', hidden: true });
-  const submit = h('button', { type: 'submit', className: 'primary' }, 'Save');
+  const submit = h('button', { type: 'submit', className: 'primary' }, tr('Save'));
   category.fill(data);
   tags.setKnown(allTags(data));
 
@@ -144,7 +149,7 @@ export async function mountAddForm(root, { store, url = '', title = '', note: te
     existing = found;
     notice.hidden = !found;
     titleInput.readOnly = Boolean(found);
-    submit.textContent = found ? 'Update' : 'Save';
+    submit.textContent = found ? tr('Update') : tr('Save');
     category.fill(data, found?.category);
     tags.value = found?.tags ?? [];
     // Text sent with the page goes after the saved note; nothing changes until the user saves.
@@ -152,8 +157,9 @@ export async function mountAddForm(root, { store, url = '', title = '', note: te
     note.value = saved.includes(text) ? saved : [saved, text].filter(Boolean).join('\n\n');
     titleInput.value = found ? found.title : title;
     if (found) {
-      notice.textContent = `Already saved in ${found.category}${found.archivedAt ? ' (archived)' : ''}. `
-        + 'You can update its category, tags and note.';
+      notice.textContent = found.archivedAt
+        ? tr('Already saved in {category} (archived). You can update its category, tags and note.', { category: categoryLabel(found.category) })
+        : tr('Already saved in {category}. You can update its category, tags and note.', { category: categoryLabel(found.category) });
     }
   }
   urlInput.addEventListener('change', checkDuplicate);
@@ -169,7 +175,7 @@ export async function mountAddForm(root, { store, url = '', title = '', note: te
       };
       const target = existing;
       submit.disabled = true;
-      say(message, 'Saving…');
+      say(message, tr('Saving…'));
       // A description of the change (changes.js), so it can be applied again if it is overwritten.
       const change = target
         ? { op: 'update', id: target.id, fields: { category: fields.category, tags: fields.tags, note: fields.note } }
@@ -178,7 +184,7 @@ export async function mountAddForm(root, { store, url = '', title = '', note: te
         const { data: fresh, result } = await store.save(change);
         data = fresh;
         form.hidden = true;
-        say(message, target ? 'Updated.' : 'Saved.');
+        say(message, target ? tr('Updated.') : tr('Saved.'));
         onSaved?.(result);
       } catch (error) {
         submit.disabled = false;
@@ -193,7 +199,7 @@ export async function mountAddForm(root, { store, url = '', title = '', note: te
       }
     },
   },
-  field('URL', urlInput), field('Title', titleInput), notice, category.element, tags.element, field('Note (optional)', note),
+  field(tr('URL'), urlInput), field(tr('Title'), titleInput), notice, category.element, tags.element, field(tr('Note (optional)'), note),
   h('div', { className: 'actions' }, submit));
 
   say(message, '');
@@ -210,10 +216,10 @@ export function connectChoices({ onConnected }) {
     className: 'primary',
     onclick: async () => {
       for (const button of buttons) button.disabled = true;
-      say(message, `Waiting for ${name}… Finish signing in in the window that opened.`);
+      say(message, tr('Waiting for {name}… Finish signing in in the window that opened.', { name }));
       try {
         await connect(provider);
-        say(message, `Connected to ${name}.`);
+        say(message, tr('Connected to {name}.', { name }));
         onConnected?.(provider);
       } catch (error) {
         say(message, error.message, true);
@@ -223,57 +229,66 @@ export function connectChoices({ onConnected }) {
     },
   }, name));
   return h('div', { className: 'connect' },
-    h('p', {}, 'Your list is a file in your storage. We never see it.'),
+    h('p', {}, tr('Your list is a file in your storage. We never see it.')),
     h('div', { className: 'actions' }, buttons),
     message);
 }
 
 // The connection panel (spec §4.1). `store` is null when this browser has no connection.
+// `onLanguage(code)` runs when the user chooses a language ('' is the browser's).
 // `onImport(list, output)` saves the links of an imported file and reports in `output`.
-const donation = () => h('p', { className: 'hint' }, 'TrakTrak is free. If it is useful to you, you can ',
-  h('a', { href: DONATE_URL, target: '_blank', rel: 'noopener noreferrer' }, 'support it on Ko-fi'), '.');
+const donation = () => h('p', { className: 'hint' }, trParts('TrakTrak is free. If it is useful to you, you can {link}.', {
+  link: h('a', { href: DONATE_URL, target: '_blank', rel: 'noopener noreferrer' }, tr('support it on Ko-fi')),
+}));
 
-export async function mountSettings(root, { store, onChange, onImport }) {
+function languagePicker(onLanguage) {
+  const select = h('select', { onchange: () => onLanguage(select.value) });
+  options(select, [['', tr('Same as the browser')], ...LANGUAGES], chosenLanguage());
+  return field(tr('Language'), select);
+}
+
+export async function mountSettings(root, { store, onChange, onImport, onLanguage }) {
   if (!store) {
-    root.replaceChildren(h('p', {}, 'Choose where to keep your reading list.'), connectChoices({ onConnected: onChange }), donation());
+    root.replaceChildren(h('p', {}, tr('Choose where to keep your reading list.')), connectChoices({ onConnected: onChange }),
+      languagePicker(onLanguage), donation());
     return;
   }
   const provider = PROVIDERS[store.provider];
-  const who = h('p', {}, `Connected to ${store.name}.`);
+  const who = h('p', {}, tr('Connected to {name}.', { name: store.name }));
   const message = status();
-  const folder = h('a', { href: '#', target: '_blank', rel: 'noopener noreferrer' }, `the TrakTrak folder of your ${store.name}`);
+  const folder = h('a', { href: '#', target: '_blank', rel: 'noopener noreferrer' }, tr('the TrakTrak folder of your {name}', { name: store.name }));
   const disconnectButton = h('button', {
     type: 'button',
     onclick: async () => {
       disconnectButton.disabled = true;
-      say(message, 'Disconnecting…');
+      say(message, tr('Disconnecting…'));
       await disconnect(store.provider);
       onChange?.();
     },
-  }, 'Disconnect');
+  }, tr('Disconnect'));
 
   const exportButton = h('button', {
     type: 'button',
     onclick: async () => {
       exportButton.disabled = true;
-      say(message, 'Reading your list…');
+      say(message, tr('Reading your list…'));
       try {
         const { data } = await store.load();
         const { writes, ...list } = data; // the write log means nothing outside this file
         const url = URL.createObjectURL(new Blob([`${JSON.stringify(list, null, 2)}\n`], { type: 'application/json' }));
         h('a', { href: url, download: `traktrak-${now().slice(0, 10)}.json` }).click();
         setTimeout(() => URL.revokeObjectURL(url), 60_000);
-        say(message, `Exported ${list.links.length} ${list.links.length === 1 ? 'link' : 'links'}.`);
+        say(message, trn(list.links.length, 'Exported {n} link.', 'Exported {n} links.'));
       } catch (error) {
         say(message, error.message, true);
       } finally {
         exportButton.disabled = false;
       }
     },
-  }, 'Export');
+  }, tr('Export'));
 
   const fileInput = h('input', { type: 'file', accept: '.json,application/json', hidden: true });
-  const importButton = h('button', { type: 'button', onclick: () => fileInput.click() }, 'Import…');
+  const importButton = h('button', { type: 'button', onclick: () => fileInput.click() }, tr('Import…'));
   fileInput.addEventListener('change', async () => {
     const [file] = fileInput.files;
     fileInput.value = '';
@@ -285,35 +300,42 @@ export async function mountSettings(root, { store, onChange, onImport }) {
       const { writes, ...rest } = parsed; // the write log of another file means nothing here
       list = rest;
     } catch (error) {
-      say(message, `${file.name} is not ${error instanceof SyntaxError ? 'valid JSON' : 'a version 1 reading list'}.`, true);
+      say(message, error instanceof SyntaxError
+        ? tr('{file} is not valid JSON.', { file: file.name })
+        : tr('{file} is not a version 1 reading list.', { file: file.name }), true);
       return;
     }
     importButton.disabled = true;
-    say(message, 'Importing…');
+    say(message, tr('Importing…'));
     await onImport?.(list, message);
     importButton.disabled = false;
   });
 
   root.replaceChildren(
     who,
-    h('p', {}, 'Your list is ', h('code', {}, 'links.json'), ' in ', folder, `. ${store.name} keeps its earlier versions. ${provider.history}`),
-    h('h3', {}, 'Move your list'),
-    h('p', { className: 'hint' }, 'Export saves a copy of your list as a file. Import adds the links of such a file, '
-      + 'or of data/links.json from the GitHub version, to this list; links already in it are skipped.'),
+    h('p', {}, trParts('Your list is {file} in {folder}. {name} keeps its earlier versions.', {
+      file: h('code', {}, 'links.json'), folder, name: store.name,
+    }), ` ${provider.history}`),
+    h('h3', {}, tr('Move your list')),
+    h('p', { className: 'hint' }, tr('Export saves a copy of your list as a file. Import adds the links of such a file, or of data/links.json from the GitHub version, to this list; links already in it are skipped.')),
     h('div', { className: 'actions' }, exportButton, importButton, fileInput),
-    h('h3', {}, 'Disconnect'),
+    h('h3', {}, tr('Disconnect')),
     h('p', { className: 'hint' }, provider.revokes
-      ? 'Disconnect forgets the connection in this browser and withdraws TrakTrak\'s access. Your list stays in your storage.'
-      : ['Disconnect forgets the connection in this browser. Your list stays in your storage. To withdraw TrakTrak\'s access too, remove it in ',
-        h('a', { href: provider.manageUrl, target: '_blank', rel: 'noopener noreferrer' }, `your ${store.name} account`), '.']),
+      ? tr('Disconnect forgets the connection in this browser and withdraws TrakTrak\'s access. Your list stays in your storage.')
+      : trParts('Disconnect forgets the connection in this browser. Your list stays in your storage. To withdraw TrakTrak\'s access too, remove it in {link}.', {
+        link: h('a', { href: provider.manageUrl, target: '_blank', rel: 'noopener noreferrer' }, tr('your {name} account', { name: store.name })),
+      })),
     h('div', { className: 'actions' }, disconnectButton),
     message,
+    languagePicker(onLanguage),
     donation(),
   );
   store.folderUrl().then((url) => { folder.href = url; }, () => { folder.removeAttribute('href'); });
   try {
     const { name, email } = await store.account();
-    who.textContent = `Connected to ${store.name} as ${[name, email && `(${email})`].filter(Boolean).join(' ')}.`;
+    who.textContent = tr('Connected to {name} as {who}.', {
+      name: store.name, who: [name, email && `(${email})`].filter(Boolean).join(' '),
+    });
   } catch (error) {
     if (error.name === 'NotConnectedError') onChange?.();
     else say(message, error.message, true);

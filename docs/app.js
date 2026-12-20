@@ -1,8 +1,10 @@
-import { INBOX, allTags, matches, normalizeUrl, now } from './core.js';
+import { chooseLanguage, dateLocale } from './locale.js';
+import { tr, trn } from './i18n.js';
+import { INBOX, categoryLabel, allTags, matches, normalizeUrl, now } from './core.js';
 import { applyChange } from './changes.js';
 import { connectedStore, CHECK_AFTER } from './store.js';
 import { onConnectionChange } from './auth.js';
-import { h, field, options, sortedCategories, categoryPicker, tagInput, status, say, mountSettings, connectChoices, DONATE_URL } from './ui.js';
+import { h, field, options, categoryOptions, sortedCategories, categoryPicker, tagInput, status, say, mountSettings, connectChoices, DONATE_URL } from './ui.js';
 import { morphCategory, morphList } from './motion.js';
 import { parseRoute, routeHash, pickCategory, countByCategory, narrowingTags, displayTitle, categoryHue, countByTag, tagHue, matchesTags } from './view.js';
 
@@ -28,7 +30,7 @@ const isSearching = () => Boolean(filters.query.trim() || filters.tags.length);
 const isByTag = () => !isSearching() && parseRoute(location.hash).tags !== undefined;
 const dialogBody = (id) => $(id).querySelector('.body');
 
-function showConnect(text = 'Connect your storage to see your list.') {
+function showConnect(text = tr('Connect your storage to see your list.')) {
   data = null;
   render();
   say($('status'), text);
@@ -41,7 +43,7 @@ async function reload() {
     showConnect();
     return;
   }
-  if (!data) say($('status'), 'Loading…');
+  if (!data) say($('status'), tr('Loading…'));
   try {
     ({ data } = await store.load());
     say($('status'), '');
@@ -56,8 +58,8 @@ async function reload() {
   render();
   if (data) checkSoon(0);
   if (!data) $('list').replaceChildren(h('div', { className: 'recover' },
-    h('button', { type: 'button', className: 'primary', onclick: reload }, 'Retry'),
-    h('button', { type: 'button', onclick: openSettings }, 'Open Settings')));
+    h('button', { type: 'button', className: 'primary', onclick: reload }, tr('Retry')),
+    h('button', { type: 'button', onclick: openSettings }, tr('Open Settings'))));
 }
 
 // The toast stays in view wherever the reader has scrolled.
@@ -70,7 +72,7 @@ function hideToast() {
   else toast.classList.remove('show');
 }
 
-function notify(text, { error = false, undo, undoLabel = 'Undo', wait = false } = {}) {
+function notify(text, { error = false, undo, undoLabel = tr('Undo'), wait = false } = {}) {
   clearTimeout(toastTimer);
   say($('toast-text'), text, error);
   $('toast-undo').hidden = !undo;
@@ -85,15 +87,15 @@ function notify(text, { error = false, undo, undoLabel = 'Undo', wait = false } 
 // are already waiting. Reports in `output` (a dialog's status line) or in the toast. Returns true
 // on success. `onSaved(result)` records the change before the page is redrawn; `done(result)` may
 // use it. `onFailed(error)` may offer something in the failure message.
-function change(description, { output, done = 'Saved.', offer, onSaved, onFailed } = {}) {
+function change(description, { output, done = tr('Saved.'), offer, onSaved, onFailed } = {}) {
   const report = (text, options) => (output ? say(output, text, options?.error) : notify(text, options));
   if (!unsaved) failure = '';
   unsaved++;
   const result = saving.then(async () => {
-    report('Saving…', { wait: true });
+    report(tr('Saving…'), { wait: true });
     try {
       const store = connectedStore();
-      if (!store) throw new Error('Not connected. Connect your storage in Settings.');
+      if (!store) throw new Error(tr('Not connected. Connect your storage in Settings.'));
       let value;
       ({ data, result: value } = await store.save(description));
       checkSoon();
@@ -136,10 +138,10 @@ function checkSoon(delay = CHECK_AFTER) {
           render();
         }
         if (failed.length) {
-          notify(`A change made here was undone in another browser and could not be saved again: ${failed[0].message}`, { error: true });
+          notify(tr('A change made here was undone in another browser and could not be saved again: {reason}', { reason: failed[0].message }), { error: true });
         } else if (repaired.length) {
-          notify(repaired.length === 1 ? 'Another browser overwrote a change made here. It is saved again.'
-            : `Another browser overwrote ${repaired.length} changes made here. They are saved again.`);
+          notify(trn(repaired.length, 'Another browser overwrote a change made here. It is saved again.',
+            'Another browser overwrote {n} changes made here. They are saved again.'));
         }
       } catch { /* the next load checks again */ }
     }).finally(() => { unsaved--; });
@@ -172,11 +174,16 @@ function archiveOffer() {
   if (!batch.length) return {};
   const entries = [...batch];
   const kinds = new Set(entries.map((e) => e.archived));
-  const verb = kinds.size > 1 ? 'changed' : entries[0].archived ? 'archived' : 'moved back';
+  const n = entries.length;
+  const title = quote(entries[0].title);
+  const { archived } = entries[0];
+  let text;
+  if (n === 1) text = archived ? tr('Archived: {title}', { title }) : tr('Moved back: {title}', { title });
+  else if (kinds.size > 1) text = tr('{n} links changed.', { n });
+  else text = archived ? tr('{n} links archived.', { n }) : tr('{n} links moved back.', { n });
   return {
-    text: entries.length > 1 ? `${entries.length} links ${verb}.`
-      : `${verb[0].toUpperCase()}${verb.slice(1)}: ${quote(entries[0].title)}`,
-    undoLabel: entries.length > 1 ? `Undo all (${entries.length})` : 'Undo',
+    text,
+    undoLabel: n > 1 ? tr('Undo all ({n})', { n }) : tr('Undo'),
     undo: () => revert(entries),
   };
 }
@@ -207,12 +214,12 @@ async function revert(entries, { output } = {}) {
       : { op: 'revertArchive', items: entries.map(({ id, from, to }) => ({ id, from, to })) },
     {
       output,
-      done: 'Undone.',
+      done: tr('Undone.'),
       onSaved: () => { forget(undoable, entries); forget(batch, entries); },
       onFailed: (error) => {
         // The change no longer applies, as opposed to the storage failing.
         stale = Boolean(error.inChange);
-        return stale ? {} : { undo: () => revert(entries), undoLabel: 'Try again' };
+        return stale ? {} : { undo: () => revert(entries), undoLabel: tr('Try again') };
       },
     },
   );
@@ -279,7 +286,7 @@ function linkItem(link) {
   let from = null;
   if (isByTag()) {
     const href = routeHash({ archive: archived, category: link.category });
-    from = hued(h('a', { className: 'from', href }, link.category), link.category);
+    from = hued(h('a', { className: 'from', href }, categoryLabel(link.category)), link.category);
     from.dataset.key = 'from';
   }
   const row = hued(h('li', { className: 'link' },
@@ -289,16 +296,16 @@ function linkItem(link) {
       }, title),
       h('div', { className: 'meta' },
         h('span', {}, safe ? new URL(link.url).hostname.replace(/^www\./, '') : link.url),
-        h('time', { dateTime: link.addedAt }, new Date(link.addedAt).toLocaleDateString(undefined, { dateStyle: 'medium' })),
+        h('time', { dateTime: link.addedAt }, new Date(link.addedAt).toLocaleDateString(dateLocale(), { dateStyle: 'medium' })),
         from,
         // A tag that only repeats the category adds nothing.
         link.tags.filter((t) => isSelected(t) || t.toLocaleLowerCase() !== link.category.toLocaleLowerCase())
           .map((t) => tagButton(t))),
       link.note && h('p', { className: 'note' }, link.note)),
     h('div', { className: 'link-actions' },
-      act('Edit', 'edit', () => openEdit(link)),
-      act(archived ? 'Unarchive' : 'Archive', 'archive', () => archiveLink(link, !archived)),
-      act('Delete', 'delete', () => confirmDelete(link)))), link.category);
+      act(tr('Edit'), 'edit', () => openEdit(link)),
+      act(archived ? tr('Unarchive') : tr('Archive'), 'archive', () => archiveLink(link, !archived)),
+      act(tr('Delete'), 'delete', () => confirmDelete(link)))), link.category);
   row.dataset.id = link.id;
   if (pendingIds.has(link.id)) row.setAttribute('aria-busy', 'true');
   row.querySelector('.link-title').dataset.key = 'title';
@@ -362,10 +369,10 @@ function renderCategories(names, counts, total, selected) {
   const item = (label, count, isCurrent, props, tag = 'a') => h('li', {}, h(tag, {
     className: 'rail-item', ariaCurrent: isCurrent ? 'true' : null, ...props,
   }, h('span', {}, label), h('span', { className: 'count' }, String(count))));
-  const all = isSearching() ? [item('All results', total, !selected, {
+  const all = isSearching() ? [item(tr('All results'), total, !selected, {
     type: 'button', onclick: () => chooseCategory(''),
   }, 'button')] : [];
-  $('rail-list').replaceChildren(...all, ...names.map((name) => hued(item(name, counts.get(name) ?? 0, name === selected, {
+  $('rail-list').replaceChildren(...all, ...names.map((name) => hued(item(categoryLabel(name), counts.get(name) ?? 0, name === selected, {
     href: routeHash({ archive, category: name }),
     onclick: (event) => {
       if (event.metaKey || event.ctrlKey || event.shiftKey) return;
@@ -385,8 +392,8 @@ function renderCategories(names, counts, total, selected) {
   }
 
   options($('category-filter'), [
-    ...(isSearching() ? [['', `All results (${total})`]] : []),
-    ...names.map((name) => [name, `${name} (${counts.get(name) ?? 0})`]),
+    ...(isSearching() ? [['', `${tr('All results')} (${total})`]] : []),
+    ...names.map((name) => [name, `${categoryLabel(name)} (${counts.get(name) ?? 0})`]),
   ], selected);
   $('category-filter').hidden = !names.length;
 }
@@ -461,7 +468,7 @@ function draw() {
   $('tagbar').replaceChildren(...narrowingTags(visible, tags, filters.tags).map((t) => tagButton(t)));
 
   const summary = searching
-    ? `${visible.length} ${visible.length === 1 ? 'result' : 'results'} in ${selected || 'all categories'}` : '';
+    ? trn(visible.length, '{n} result in {category}', '{n} results in {category}', { category: categoryLabel(selected) || tr('all categories') }) : '';
   if ($('summary').textContent !== summary) $('summary').textContent = summary;
   $('clear-search').hidden = !searching;
 
@@ -469,11 +476,11 @@ function draw() {
     const links = visible.filter((l) => l.category === name).sort(newestFirst);
     if (!links.length) return [];
     return hued(h('section', { className: 'category' },
-      h('h2', {}, name, h('span', { className: 'count' }, String(links.length))),
+      h('h2', {}, categoryLabel(name), h('span', { className: 'count' }, String(links.length))),
       h('ul', { className: 'links' }, links.map(linkItem))), name);
   });
-  const emptyText = inView.length ? 'No links match your search and filters.'
-    : archive ? 'Nothing archived yet.' : 'No links yet. Save one with the bookmarklet or the extension.';
+  const emptyText = inView.length ? tr('No links match your search and filters.')
+    : archive ? tr('Nothing archived yet.') : tr('No links yet. Save one with the bookmarklet or the extension.');
   const emptied = !searching && selected && !visible.length;
   $('list').replaceChildren(...(emptied ? [clearedCategory(selected, archive, pickCategory(order, counts))]
     : sections.length ? sections : [h('p', { className: 'empty' }, emptyText)]));
@@ -482,12 +489,13 @@ function draw() {
 function clearedCategory(name, archive, next) {
   const last = undoable.at(-1);
   const canUndo = last?.type === 'archive' && last.category === name;
+  const category = categoryLabel(name);
   return hued(h('section', { className: 'category' },
-    h('h2', {}, name, h('span', { className: 'count' }, '0')),
-    h('p', { className: 'empty' }, archive ? `Nothing archived in ${name}.` : `Nothing left in ${name}.`),
+    h('h2', {}, category, h('span', { className: 'count' }, '0')),
+    h('p', { className: 'empty' }, archive ? tr('Nothing archived in {category}.', { category }) : tr('Nothing left in {category}.', { category })),
     h('div', { className: 'recover' },
-      canUndo && h('button', { type: 'button', className: 'primary', onclick: () => revert([last]) }, 'Undo'),
-      next && h('button', { type: 'button', onclick: () => chooseCategory(next) }, `Go to ${next}`))), name);
+      canUndo && h('button', { type: 'button', className: 'primary', onclick: () => revert([last]) }, tr('Undo')),
+      next && h('button', { type: 'button', onclick: () => chooseCategory(next) }, tr('Go to {category}', { category: categoryLabel(next) })))), name);
 }
 
 // Every tag at once, to select any number of them; their links form one list.
@@ -522,8 +530,8 @@ function drawByTag(route, tags, inView) {
   }));
 
   if (!selected.length) {
-    const empty = inView.some((l) => l.tags.length) ? 'Select one or more tags to see their links.'
-      : archive ? 'No archived links have tags.' : 'No links have tags yet. Add them with Edit.';
+    const empty = inView.some((l) => l.tags.length) ? tr('Select one or more tags to see their links.')
+      : archive ? tr('No archived links have tags.') : tr('No links have tags yet. Add them with Edit.');
     $('list').replaceChildren(h('p', { className: 'empty' }, empty));
     return;
   }
@@ -533,9 +541,9 @@ function drawByTag(route, tags, inView) {
   $('list').replaceChildren(hued(h('section', { className: 'category' },
     h('h2', {}, name, h('span', { className: 'count' }, String(visible.length))),
     visible.length ? h('ul', { className: 'links' }, visible.map(linkItem)) : [
-      h('p', { className: 'empty' }, 'No links match this selection.'),
+      h('p', { className: 'empty' }, tr('No links match this selection.')),
       canUndo && h('div', { className: 'recover' },
-        h('button', { type: 'button', className: 'primary', onclick: () => revert([last]) }, 'Undo')),
+        h('button', { type: 'button', className: 'primary', onclick: () => revert([last]) }, tr('Undo'))),
     ]), selected[0], true));
 }
 
@@ -547,10 +555,10 @@ function openEdit(link) {
   tags.setKnown(allTags(data));
   const note = h('textarea', { rows: 4, value: link.note });
   const output = status();
-  const submit = h('button', { type: 'submit', className: 'primary' }, 'Save changes');
-  const cancel = h('button', { type: 'button', onclick: () => $('edit').close() }, 'Cancel');
+  const submit = h('button', { type: 'submit', className: 'primary' }, tr('Save changes'));
+  const cancel = h('button', { type: 'button', onclick: () => $('edit').close() }, tr('Cancel'));
   const listed = displayTitle(link);
-  const titleHint = listed !== link.title && h('span', { className: 'hint', id: 'edit-title-hint' }, `Shown in the list as “${listed}”.`);
+  const titleHint = listed !== link.title && h('span', { className: 'hint', id: 'edit-title-hint' }, tr('Shown in the list as “{title}”.', { title: listed }));
   if (titleHint) title.setAttribute('aria-describedby', titleHint.id);
   dialogBody('edit').replaceChildren(h('form', {
     onsubmit: async (event) => {
@@ -563,38 +571,41 @@ function openEdit(link) {
       $('edit').close();
       (rowFor(link.id)?.querySelector('[data-key="edit"]') ?? $('list')).focus({ preventScroll: true });
       batch = [];
-      notify('Changes saved.');
+      notify(tr('Changes saved.'));
     },
-  }, field('Title', title, titleHint || ''), category.element, tags.element, field('Note', note),
+  }, field(tr('Title'), title, titleHint || ''), category.element, tags.element, field(tr('Note'), note),
   h('div', { className: 'actions' }, cancel, submit), output));
   $('edit').showModal();
 }
 
 function confirmDelete(link) {
   const dialog = $('confirm');
-  $('confirm-text').textContent = `“${displayTitle(link)}” will be removed. To get it back later, restore an earlier version of your list in ${connectedStore()?.name ?? 'your storage'}.`;
+  $('confirm-text').textContent = tr('“{title}” will be removed. To get it back later, restore an earlier version of your list in {storage}.', {
+    title: displayTitle(link), storage: connectedStore()?.name ?? tr('your storage'),
+  });
   dialog.returnValue = '';
   dialog.addEventListener('close', () => {
     if (dialog.returnValue === 'delete') {
-      changeRow(link.id, { op: 'delete', id: link.id }, { done: 'Deleted.', onSaved: () => { batch = []; } });
+      changeRow(link.id, { op: 'delete', id: link.id }, { done: tr('Deleted.'), onSaved: () => { batch = []; } });
     }
   }, { once: true });
   dialog.showModal();
 }
 
-const links = (n) => `${n} ${n === 1 ? 'link' : 'links'}`;
+const links = (n) => trn(n, '{n} link', '{n} links');
 let manageEntry = null; // the last change made in the open Manage dialog
 
 function renderManage(output = status(), undoEntry = null) {
   const select = (values, label) => {
     const el = h('select', { required: true });
-    options(el, [['', 'Choose…'], ...values.map((v) => [v, v])]);
+    options(el, [['', tr('Choose…')], ...values]);
     return { el, field: field(label, el) };
   };
   const text = (label) => {
     const el = h('input', { type: 'text', required: true, autocomplete: 'off' });
     return { el, field: field(label, el) };
   };
+  const same = (names) => names.map((name) => [name, name]);
   // One small form per operation. `describe(...values)` gives the change; all but Create first
   // say what will happen (`plan`).
   const action = (button, controls, describe, plan) => {
@@ -622,7 +633,7 @@ function renderManage(output = status(), undoEntry = null) {
         say(output, '');
         const question = plan(trial.links.length, ...args);
         const submit = form.querySelector('button[type="submit"]');
-        const cancel = h('button', { type: 'button', onclick: () => { closeQuestion(); submit.focus(); } }, 'Cancel');
+        const cancel = h('button', { type: 'button', onclick: () => { closeQuestion(); submit.focus(); } }, tr('Cancel'));
         const confirm = h('button', {
           type: 'button', className: 'primary',
           onclick: async () => {
@@ -643,7 +654,7 @@ function renderManage(output = status(), undoEntry = null) {
             else closeQuestion();
           },
         }, question.confirm);
-        form.after(h('div', { className: 'confirm', role: 'group', ariaLabel: 'Confirm change' },
+        form.after(h('div', { className: 'confirm', role: 'group', ariaLabel: tr('Confirm change') },
           h('p', { role: 'alert' }, question.question), h('div', { className: 'actions' }, cancel, confirm)));
         cancel.focus();
         cancel.parentElement.scrollIntoView({ block: 'nearest' });
@@ -661,61 +672,65 @@ function renderManage(output = status(), undoEntry = null) {
   const tags = allTags(data);
   const count = (name) => data.links.filter((l) => l.category === name).length;
 
-  const create = [text('New category')];
-  const rename = [select(movable, 'Rename category'), text('To')];
-  const merge = [select(movable, 'Merge category'), select(categories, 'Into')];
+  const create = [text(tr('New category'))];
+  const rename = [select(same(movable), tr('Rename category')), text(tr('To'))];
+  const merge = [select(same(movable), tr('Merge category')), select(categoryOptions(categories), tr('Into'))];
 
   // Deleting a non-empty category asks where its links go.
-  const doomed = select(movable, 'Delete category');
-  const destination = select(categories, 'Move its links to');
+  const doomed = select(same(movable), tr('Delete category'));
+  const destination = select(categoryOptions(categories), tr('Move its links to'));
   destination.field.hidden = true;
   destination.el.required = false;
   doomed.el.addEventListener('change', () => {
     const used = doomed.el.value && count(doomed.el.value) > 0;
     destination.field.hidden = !used;
     destination.el.required = Boolean(used);
-    options(destination.el, [['', 'Choose…'], ...categories.filter((c) => c !== doomed.el.value).map((c) => [c, c])]);
+    options(destination.el, [['', tr('Choose…')], ...categoryOptions(categories.filter((c) => c !== doomed.el.value))]);
   });
 
-  const tagRename = [select(tags, 'Rename tag'), text('To')];
-  const tagMerge = [select(tags, 'Merge tag'), select(tags, 'Into')];
+  const tagRename = [select(same(tags), tr('Rename tag')), text(tr('To'))];
+  const tagMerge = [select(same(tags), tr('Merge tag')), select(same(tags), tr('Into'))];
 
   dialogBody('manage').replaceChildren(
-    h('ul', { className: 'totals', ariaLabel: 'Links in each category' },
-      categories.map((c) => hued(h('li', {}, c, ' ', h('strong', {}, String(count(c)))), c))),
-    h('h2', {}, 'Categories'),
-    action('Create', create, (name) => ({ op: 'createCategory', name })),
-    action('Rename', rename, (from, to) => ({ op: 'renameCategory', from, to }), (n, a, b) => ({
-      question: `Rename “${a}” to “${b}”? ${links(n)} will move to the new name.`,
-      confirm: `Rename to ${b}`,
-      done: `Renamed “${a}” to “${b}”.`,
+    h('ul', { className: 'totals', ariaLabel: tr('Links in each category') },
+      categories.map((c) => hued(h('li', {}, categoryLabel(c), ' ', h('strong', {}, String(count(c)))), c))),
+    h('h2', {}, tr('Categories')),
+    action(tr('Create'), create, (name) => ({ op: 'createCategory', name })),
+    action(tr('Rename'), rename, (from, to) => ({ op: 'renameCategory', from, to }), (n, a, b) => ({
+      question: trn(n, 'Rename “{a}” to “{b}”? {n} link will move to the new name.',
+        'Rename “{a}” to “{b}”? {n} links will move to the new name.', { a, b }),
+      confirm: tr('Rename to {name}', { name: b }),
+      done: tr('Renamed “{a}” to “{b}”.', { a, b }),
     })),
-    action('Merge', merge, (from, into) => ({ op: 'mergeCategory', from, into }), (n, a, b) => ({
-      question: `Move ${links(n)} from “${a}” into “${b}” and remove “${a}”?`,
-      confirm: `Merge into ${b}`,
-      done: `Merged “${a}” into “${b}” (${links(n)}).`,
+    action(tr('Merge'), merge, (from, into) => ({ op: 'mergeCategory', from, into }), (n, a, b) => ({
+      question: tr('Move {links} from “{a}” into “{b}” and remove “{a}”?', { links: links(n), a, b: categoryLabel(b) }),
+      confirm: tr('Merge into {name}', { name: categoryLabel(b) }),
+      done: tr('Merged “{a}” into “{b}” ({links}).', { links: links(n), a, b: categoryLabel(b) }),
     })),
-    action('Delete', [doomed, destination],
+    action(tr('Delete'), [doomed, destination],
       (name, moveTo) => ({ op: 'deleteCategory', name, ...(destination.field.hidden ? {} : { moveTo }) }),
       (n, a, b) => ({
-        question: n ? `Delete “${a}” and move its ${links(n)} to “${b}”?` : `Delete the empty category “${a}”?`,
-        confirm: `Delete ${a}`,
-        done: `Deleted “${a}”${n ? ` and moved ${links(n)} to “${b}”` : ''}.`,
+        question: n ? trn(n, 'Delete “{a}” and move its {n} link to “{b}”?', 'Delete “{a}” and move its {n} links to “{b}”?', { a, b: categoryLabel(b) })
+          : tr('Delete the empty category “{a}”?', { a }),
+        confirm: tr('Delete {name}', { name: a }),
+        done: n ? tr('Deleted “{a}” and moved {links} to “{b}”.', { links: links(n), a, b: categoryLabel(b) })
+          : tr('Deleted “{a}”.', { a }),
       })),
-    h('h2', {}, 'Tags'),
-    action('Rename', tagRename, (from, to) => ({ op: 'renameTag', from, to }), (n, a, b) => {
+    h('h2', {}, tr('Tags')),
+    action(tr('Rename'), tagRename, (from, to) => ({ op: 'renameTag', from, to }), (n, a, b) => {
       const clash = tags.find((t) => t !== a && t.toLocaleLowerCase() === b.toLocaleLowerCase());
       return {
-        question: clash ? `“${clash}” already exists, so this merges the two tags. ${links(n)} will change.`
-          : `Rename the tag “${a}” to “${b}” on ${links(n)}?`,
-        confirm: clash ? 'Merge the tags' : `Rename to ${b}`,
-        done: `Renamed the tag “${a}” to “${b}” (${links(n)}).`,
+        question: clash ? trn(n, '“{clash}” already exists, so this merges the two tags. {n} link will change.',
+          '“{clash}” already exists, so this merges the two tags. {n} links will change.', { clash })
+          : tr('Rename the tag “{a}” to “{b}” on {links}?', { a, b, links: links(n) }),
+        confirm: clash ? tr('Merge the tags') : tr('Rename to {name}', { name: b }),
+        done: tr('Renamed the tag “{a}” to “{b}” ({links}).', { a, b, links: links(n) }),
       };
     }),
-    action('Merge', tagMerge, (from, into) => ({ op: 'mergeTag', from, into }), (n, a, b) => ({
-      question: `Replace the tag “${a}” with “${b}” on ${links(n)} and remove “${a}”?`,
-      confirm: `Merge into ${b}`,
-      done: `Merged the tag “${a}” into “${b}” (${links(n)}).`,
+    action(tr('Merge'), tagMerge, (from, into) => ({ op: 'mergeTag', from, into }), (n, a, b) => ({
+      question: tr('Replace the tag “{a}” with “{b}” on {links} and remove “{a}”?', { a, b, links: links(n) }),
+      confirm: tr('Merge into {name}', { name: b }),
+      done: tr('Merged the tag “{a}” into “{b}” ({links}).', { a, b, links: links(n) }),
     })),
     output,
   );
@@ -729,7 +744,7 @@ function renderManage(output = status(), undoEntry = null) {
           renderManage(output);
         } else undo.disabled = false;
       },
-    }, 'Undo');
+    }, tr('Undo'));
     const result = h('div', { className: 'result' }, undo);
     output.after(result);
     undo.focus();
@@ -741,11 +756,15 @@ async function openSettings() {
   await mountSettings(dialogBody('settings'), {
     store: connectedStore(),
     onChange: () => { $('settings').close(); data = null; reload(); },
+    // The page starts again in the new language, after the writes on their way.
+    onLanguage: (code) => { chooseLanguage(code); saving.finally(() => location.reload()); },
     onImport: (list, output) => change({ op: 'merge', list }, {
       output,
       onSaved: () => { batch = []; },
-      done: ({ added, skipped }) => `Imported ${added} ${added === 1 ? 'link' : 'links'}`
-        + `${skipped ? `; ${skipped} already in your list or not web pages` : ''}.`,
+      done: ({ added, skipped }) => (skipped
+        ? trn(added, 'Imported {n} link; {skipped} already in your list or not web pages.',
+          'Imported {n} links; {skipped} already in your list or not web pages.', { skipped })
+        : trn(added, 'Imported {n} link.', 'Imported {n} links.')),
     }),
   });
   if (!$('settings').open) $('settings').showModal();

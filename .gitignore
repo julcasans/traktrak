@@ -3,3 +3,6 @@
 .dev.vars
 .wrangler/
 dist/
+
+# Private design notes: kept on this computer, not published.
+*-spec.md

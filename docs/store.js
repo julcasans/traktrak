@@ -9,6 +9,7 @@
 import { emptyData, validateData, newId } from './core.js';
 import { applyChange } from './changes.js';
 import { readConnection, accessToken } from './auth.js';
+import { tr } from './i18n.js';
 
 export const MAX_ATTEMPTS = 5;
 export const WRITE_LOG = 100; // write IDs kept in the file (§3.2.1)
@@ -51,7 +52,7 @@ function authorized(name, getToken, fetchFn) {
           cache: 'no-store', ...options, headers: { ...headers, Authorization: `Bearer ${token}` },
         });
       } catch {
-        throw new StorageError(`${name} could not be reached. Check your connection.`, 0);
+        throw new StorageError(tr('{name} could not be reached. Check your connection.', { name }), 0);
       }
       if (response.status !== 401) break;
     }
@@ -61,11 +62,11 @@ function authorized(name, getToken, fetchFn) {
 
 function failure(name, status, detail = '') {
   return new StorageError({
-    401: `${name} rejected the access. Disconnect and connect again in Settings.`,
-    429: `${name} is busy. Try again in a moment.`,
-    503: `${name} is busy. Try again in a moment.`,
-    507: `Your ${name} is full.`,
-  }[status] ?? `${name} error ${status}${detail ? `: ${detail}` : ''}`, status);
+    401: tr('{name} rejected the access. Disconnect and connect again in Settings.', { name }),
+    429: tr('{name} is busy. Try again in a moment.', { name }),
+    503: tr('{name} is busy. Try again in a moment.', { name }),
+    507: tr('Your {name} is full.', { name }),
+  }[status] ?? `${tr('{name} error {status}', { name, status })}${detail ? `: ${detail}` : ''}`, status);
 }
 
 const errorDetail = async (response) => {
@@ -100,12 +101,12 @@ function createDropboxAdapter({ getToken }, { fetchFn }) {
     });
     if (response.conflictSummary !== undefined) {
       if (response.conflictSummary.startsWith('path/not_found')) return { text: null, version: null };
-      throw new StorageError(`Dropbox could not read ${FILE}: ${response.conflictSummary}`, 409);
+      throw new StorageError(tr('{name} could not read {file}: {reason}', { name, file: FILE, reason: response.conflictSummary }), 409);
     }
     // Content and its revision come in one response, so they always match.
     let rev;
     try { rev = JSON.parse(response.headers.get('Dropbox-API-Result')).rev; } catch { /* checked below */ }
-    if (!rev) throw new StorageError('Dropbox did not say which version of the file it sent.', response.status);
+    if (!rev) throw new StorageError(tr('{name} did not say which version of the file it sent.', { name }), response.status);
     return { text: await response.text(), version: rev };
   }
 
@@ -126,8 +127,8 @@ function createDropboxAdapter({ getToken }, { fetchFn }) {
     });
     if (response.conflictSummary === undefined) return 'written';
     if (response.conflictSummary.startsWith('path/conflict')) return 'conflict';
-    if (response.conflictSummary.startsWith('path/insufficient_space')) throw new StorageError('Your Dropbox is full.', 409);
-    throw new StorageError(`Dropbox could not save ${FILE}: ${response.conflictSummary}`, 409);
+    if (response.conflictSummary.startsWith('path/insufficient_space')) throw new StorageError(tr('Your {name} is full.', { name }), 409);
+    throw new StorageError(tr('{name} could not save {file}: {reason}', { name, file: FILE, reason: response.conflictSummary }), 409);
   }
 
   async function account() {
@@ -165,7 +166,7 @@ function createDriveAdapter({ getToken }, { fetchFn, cache }) {
   async function driveFailure(response) {
     const body = await response.json().catch(() => ({}));
     const reason = body.error?.errors?.[0]?.reason ?? '';
-    if (reason === 'storageQuotaExceeded') return new StorageError('Your Google Drive is full.', response.status);
+    if (reason === 'storageQuotaExceeded') return new StorageError(tr('Your {name} is full.', { name }), response.status);
     if (/rateLimitExceeded/.test(reason)) return failure(name, 429);
     return failure(name, response.status, body.error?.message);
   }
@@ -223,7 +224,7 @@ function createDriveAdapter({ getToken }, { fetchFn, cache }) {
       if (!meta.ok) throw await driveFailure(meta);
       const { etag, labels } = await meta.json();
       if (labels?.trashed) { forget(); continue; }
-      if (!ETAG.test(etag ?? '')) throw new StorageError('Google Drive did not say which version of the file it has.', meta.status);
+      if (!ETAG.test(etag ?? '')) throw new StorageError(tr('{name} did not say which version of the file it has.', { name }), meta.status);
       const content = await call(`${GOOGLE}/drive/v3/files/${id}?alt=media`);
       if (content.status === 404) { forget(); continue; }
       if (!content.ok) throw await driveFailure(content);
@@ -251,7 +252,7 @@ function createDriveAdapter({ getToken }, { fetchFn, cache }) {
       ids.file = kept;
       return ours ? 'written' : 'conflict';
     }
-    if (!ETAG.test(version)) throw new StorageError('Refusing to write without a valid version of the file.', 0);
+    if (!ETAG.test(version)) throw new StorageError(tr('Refusing to write without a valid version of the file.'), 0);
     const response = await call(`${GOOGLE}/upload/drive/v2/files/${ids.file}?uploadType=media&fields=etag`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json; charset=UTF-8', 'If-Match': version },
@@ -291,7 +292,7 @@ function createOneDriveAdapter({ getToken }, { fetchFn, cache }) {
 
   async function graphFailure(response) {
     const detail = await errorDetail(response);
-    if (response.status === 403 && /quota/i.test(detail)) return new StorageError('Your OneDrive is full.', 403);
+    if (response.status === 403 && /quota/i.test(detail)) return new StorageError(tr('Your {name} is full.', { name }), 403);
     return failure(name, response.status, detail);
   }
 
@@ -302,7 +303,7 @@ function createOneDriveAdapter({ getToken }, { fetchFn, cache }) {
       if (meta.status === 404) return { text: null, version: null };
       if (!meta.ok) throw await graphFailure(meta);
       const { id, eTag } = await meta.json();
-      if (!id || !eTag) throw new StorageError('OneDrive did not say which version of the file it has.', meta.status);
+      if (!id || !eTag) throw new StorageError(tr('{name} did not say which version of the file it has.', { name }), meta.status);
       const content = await call(`${GRAPH}/drive/items/${id}/content`);
       if (content.status === 404) continue; // deleted in between
       if (!content.ok) throw await graphFailure(content);
@@ -393,7 +394,7 @@ export function createStore(connection, deps = {}) {
     try {
       parsed = JSON.parse(text);
     } catch {
-      throw new Error(`${FILE} in your ${adapter.name} is not valid JSON. Fix it or restore an earlier version there.`);
+      throw new Error(tr('{file} in your {name} is not valid JSON. Fix it or restore an earlier version there.', { file: FILE, name: adapter.name }));
     }
     return { data: validateData(parsed), version };
   }
@@ -413,7 +414,7 @@ export function createStore(connection, deps = {}) {
         return { data, result, written: true };
       }
       if (attempt >= MAX_ATTEMPTS) {
-        throw new StorageError(`Could not save: the list kept changing (${MAX_ATTEMPTS} attempts). Try again.`, 409);
+        throw new StorageError(tr('Could not save: the list kept changing ({n} attempts). Try again.', { n: MAX_ATTEMPTS }), 409);
       }
       await wait(attempt * 300 + Math.random() * 200);
     }

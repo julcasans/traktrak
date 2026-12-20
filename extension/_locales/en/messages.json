@@ -1,0 +1,72 @@
+{
+  "name": {
+    "message": "TrakTrak: save pages and tab groups"
+  },
+  "description": {
+    "message": "Save a page, a tab group or all open tabs to your TrakTrak reading list, kept in your own Google Drive, OneDrive or Dropbox."
+  },
+  "saveToTrakTrak": {
+    "message": "Save to TrakTrak"
+  },
+  "popupHeading": {
+    "message": "Save to your reading list"
+  },
+  "savePage": {
+    "message": "Save this page"
+  },
+  "severalTabs": {
+    "message": "Several tabs at once"
+  },
+  "saveSelected": {
+    "message": "Save selected tabs"
+  },
+  "saveSelectedCount": {
+    "message": "Save $COUNT$ selected tabs",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "saveGroup": {
+    "message": "Save this group"
+  },
+  "saveAll": {
+    "message": "Save all tabs"
+  },
+  "openList": {
+    "message": "Open my reading list"
+  },
+  "notInGroup": {
+    "message": "The current tab is not in a group."
+  },
+  "shortcutHint": {
+    "message": "Or press $SHORTCUT$ on any page.",
+    "placeholders": {
+      "shortcut": {
+        "content": "$1"
+      }
+    }
+  },
+  "notWebPage": {
+    "message": "This is not a web page, so it cannot be saved."
+  },
+  "menuPage": {
+    "message": "Save page to TrakTrak"
+  },
+  "menuLink": {
+    "message": "Save link to TrakTrak"
+  },
+  "menuSelection": {
+    "message": "Save page with this text as its note"
+  },
+  "webPagesOnly": {
+    "message": "TrakTrak saves web pages only."
+  },
+  "language": {
+    "message": "Language"
+  },
+  "chromeLanguage": {
+    "message": "Same as Chrome"
+  }
+}

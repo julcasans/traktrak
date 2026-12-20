@@ -2,6 +2,8 @@
 // the sign-in popup, and short-lived access tokens from the token broker (/auth/*).
 // The refresh token never reaches this page: it stays in the broker's HttpOnly cookie.
 
+import { tr, language } from './i18n.js';
+
 // Also written by the broker's callback page (functions/auth/[[path]].js).
 const CONNECTION_KEY = 'traktrak.connection';
 const CHANNEL = 'traktrak-auth';
@@ -14,18 +16,18 @@ const SIGN_IN_LIMIT = 10 * 60_000;
 export const PROVIDERS = {
   google: {
     name: 'Google Drive',
-    history: 'In Google Drive, right-click the file, choose File information, then Manage versions.',
+    get history() { return tr('In Google Drive, right-click the file, choose File information, then Manage versions.'); },
     revokes: true,
   },
   onedrive: {
     name: 'OneDrive',
-    history: 'In OneDrive, right-click the file and choose Version history.',
+    get history() { return tr('In OneDrive, right-click the file and choose Version history.'); },
     revokes: false,
     manageUrl: 'https://account.live.com/consent/Manage',
   },
   dropbox: {
     name: 'Dropbox',
-    history: 'In Dropbox, open the file\'s menu and choose Version history.',
+    get history() { return tr('In Dropbox, open the file\'s menu and choose Version history.'); },
     revokes: true,
   },
 };
@@ -34,7 +36,7 @@ export const providerName = (provider) => PROVIDERS[provider]?.name ?? provider;
 
 export class NotConnectedError extends Error {
   constructor(provider) {
-    super(`This browser is no longer connected to ${providerName(provider)}. Connect it again.`);
+    super(tr('This browser is no longer connected to {name}. Connect it again.', { name: providerName(provider) }));
     this.name = 'NotConnectedError';
   }
 }
@@ -75,7 +77,7 @@ async function renew(provider) {
   try {
     response = await fetch(`/auth/${provider}/token`, { method: 'POST', cache: 'no-store', credentials: 'same-origin' });
   } catch {
-    throw new Error(`Could not renew access to ${name}. Check your connection.`);
+    throw new Error(tr('Could not renew access to {name}. Check your connection.', { name }));
   }
   if (response.status === 401) {
     forgetConnection(provider);
@@ -84,9 +86,9 @@ async function renew(provider) {
   const body = await response.json().catch(() => ({}));
   if (!response.ok || !body.access_token) {
     throw new Error({
-      500: `Signing in to ${name} is not set up on this server.`,
-      502: `${name} could not be reached to renew access. Try again in a moment.`,
-    }[response.status] ?? `Could not renew access to ${name} (error ${response.status}).`);
+      500: tr('Signing in to {name} is not set up on this server.', { name }),
+      502: tr('{name} could not be reached to renew access. Try again in a moment.', { name }),
+    }[response.status] ?? tr('Could not renew access to {name} (error {status}).', { name, status: response.status }));
   }
   const entry = { token: body.access_token, expiresAt: Date.now() + body.expires_in * 1000 };
   tokens.set(provider, entry);
@@ -109,10 +111,10 @@ export function accessToken(provider, { force = false } = {}) {
 // If the popup is blocked, the whole page goes to the provider and comes back here.
 export function connect(provider) {
   const start = `/auth/${provider}/start`;
-  const popup = window.open(`${start}?mode=popup`, 'traktrak-sign-in', 'popup,width=520,height=720');
+  const popup = window.open(`${start}?mode=popup&lang=${language()}`, 'traktrak-sign-in', 'popup,width=520,height=720');
   if (!popup) {
     const back = location.pathname + location.search + location.hash;
-    location.assign(`${start}?mode=page&return=${encodeURIComponent(back)}`);
+    location.assign(`${start}?mode=page&lang=${language()}&return=${encodeURIComponent(back)}`);
     return new Promise(() => {});
   }
   // The provider's pages may cut the link to the popup (Cross-Origin-Opener-Policy),
@@ -122,7 +124,7 @@ export function connect(provider) {
     const finish = () => { clearTimeout(timer); channel.close(); };
     const timer = setTimeout(() => {
       finish();
-      reject(new Error('The sign-in took too long. Try again.'));
+      reject(new Error(tr('The sign-in took too long. Try again.')));
     }, SIGN_IN_LIMIT);
     channel.onmessage = ({ data }) => {
       if (data?.provider !== provider) return;
