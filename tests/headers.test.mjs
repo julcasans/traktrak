@@ -52,3 +52,13 @@ test('the site and the app link to the same donations page, and share their font
   assert.ok((await read('site/index.html')).includes(`href="${url}"`));
   for (const file of ['base.css', 'fonts.css']) assert.equal(await read(`site/${file}`), await read(`docs/${file}`), file);
 });
+
+test('search engines: the sitemap lists every page of the site with its canonical address, and the app stays out', async () => {
+  const pages = (await readdir(new URL('../site/', import.meta.url))).filter((f) => /^[^.].*\.html$/.test(f) && f !== '404.html');
+  const listed = [...(await read('site/sitemap.xml')).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+  const canonical = await Promise.all(pages.map(async (f) => (await read(`site/${f}`)).match(/rel="canonical" href="([^"]+)"/)?.[1]));
+  assert.deepEqual(listed.sort(), canonical.sort());
+  assert.match(await read('site/robots.txt'), /^Sitemap: https:\/\/traktrak\.link\/sitemap\.xml$/m);
+  assert.equal(headersFor(parseHeaders(await read('docs/_headers')), '/')['X-Robots-Tag'], 'noindex');
+  assert.equal(headersFor(parseHeaders(await read('site/_headers')), '/')['X-Robots-Tag'], undefined);
+});

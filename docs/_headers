@@ -2,9 +2,11 @@
 # Each page also has its own, tighter policy in a <meta> tag: browsers enforce both, so
 # connect-src here must allow everything any page needs (tests/headers.test.mjs checks it).
 # These do not reach /auth/*: the token broker sends its own (functions/auth/[[path]].js).
+# X-Robots-Tag: search engines should show the public site (traktrak.link), not the empty app.
 /*
   Content-Security-Policy: default-src 'self'; img-src data:; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com https://www.googleapis.com https://graph.microsoft.com https://*.1drv.com https://*.microsoftpersonalcontent.com https://*.sharepoint.com; base-uri 'none'; form-action 'self'; object-src 'none'; frame-ancestors 'none'
   Strict-Transport-Security: max-age=31536000
   X-Content-Type-Options: nosniff
+  X-Robots-Tag: noindex
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=()
