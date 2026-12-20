@@ -19,7 +19,7 @@ Status: prepared 2026-12-14 (`user-storage-spec.md` §15 step 4). Everything the
 | Category | Productivity → Tools (or Workflow & Planning) |
 | Language | English |
 | Homepage URL | https://traktrak.link |
-| Support URL | https://app.traktrak.link/help |
+| Support URL | https://traktrak.link/help |
 
 **Description:**
 

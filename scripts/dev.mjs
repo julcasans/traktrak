@@ -4,7 +4,7 @@
 //   node scripts/dev.mjs [port] [folder]   (default 8788 and docs, at http://localhost:<port>)
 //   node scripts/dev.mjs 8789 site         the public site (traktrak.link), without the broker
 //
-// Like Pages, it sends the folder's _headers and serves /help for help.html.
+// Like Pages, it sends the folder's _headers and serves /add for add.html (but it does not apply _redirects).
 //
 // Secrets come from .dev.vars (KEY=value lines, not committed; see .dev.vars.example).
 // Use "localhost", not 127.0.0.1: browsers accept the broker's Secure cookie on http://localhost.

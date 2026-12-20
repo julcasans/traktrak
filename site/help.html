@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Help · TrakTrak</title>
+  <meta name="description" content="How to connect your storage, save and find links, move your list, and fix problems in TrakTrak.">
+  <link rel="icon" href="/logo/traktrak.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/fonts.css">
+  <link rel="stylesheet" href="/base.css">
+  <link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<div class="page">
+  <header>
+    <a class="brand" href="/"><img src="/logo/traktrak.svg" width="32" height="32" alt="">TrakTrak</a>
+    <nav aria-label="Main">
+      <a href="/privacy">Privacy</a>
+      <a href="/help" aria-current="page">Help</a>
+      <a class="button" href="https://app.traktrak.link/">Open TrakTrak</a>
+    </nav>
+  </header>
+  <main class="text">
+    <h1>Help</h1>
+    <ul>
+      <li><a href="#connect">Connect your storage</a></li>
+      <li><a href="#daily">Everyday use</a></li>
+      <li><a href="#elsewhere">Another browser or computer</a></li>
+      <li><a href="#file">Your file</a></li>
+      <li><a href="#move">Move your list</a></li>
+      <li><a href="#disconnect">Disconnect</a></li>
+      <li><a href="#trouble">If something goes wrong</a></li>
+    </ul>
+
+    <h2 id="connect">1. Connect your storage</h2>
+    <p>Your reading list is one file in your own Google Drive, OneDrive or Dropbox. We never store it and never see it: TrakTrak reads and writes it in your storage directly from your browser.</p>
+    <ol>
+      <li>Open <a href="https://app.traktrak.link/">your reading list</a> and choose <strong>Google Drive</strong>, <strong>OneDrive</strong> or <strong>Dropbox</strong>.</li>
+      <li>A window from that service opens. Sign in if it asks, then allow access (<em>Continue</em>, <em>Accept</em> or <em>Allow</em>).</li>
+      <li>The window closes and your list appears. The first time it is empty.</li>
+    </ol>
+    <p>TrakTrak can only reach its own file, not the rest of your storage:</p>
+    <ul>
+      <li><strong>Google Drive:</strong> only the files TrakTrak created. Your list is in a folder called <code>TrakTrak</code> in My Drive. You can move or rename it; TrakTrak still finds it.</li>
+      <li><strong>OneDrive:</strong> only its own folder, <code>Apps/TrakTrak</code>. The <code>Apps</code> folder may have a name in your language.</li>
+      <li><strong>Dropbox:</strong> only its own folder, <code>Apps/TrakTrak</code>.</li>
+    </ul>
+    <p>Pick one and keep it: each service holds its own list. You connect once in each browser; it stays connected until you disconnect. To change service later, see <a href="#move">Move your list</a>.</p>
+
+    <h2 id="daily">2. Everyday use</h2>
+    <p>Saving and reading go straight to your storage.</p>
+    <h3>Save</h3>
+    <ul>
+      <li><strong>One page:</strong> install the <a href="https://app.traktrak.link/bookmarklet">bookmarklet</a>, then click it on any page. It works in Chrome, Safari and Firefox.</li>
+      <li>If the page is already in your list, the form says so and lets you update its category, tags and note.</li>
+      <li><strong>Many tabs at once (Chrome):</strong> with the TrakTrak extension, choose <em>Save this group</em> or <em>Save all tabs</em>. Your reading list opens in a new tab with the tabs it will save; add tags if you like and save. Each tab goes to the category named like its group (Inbox if it has none). Only after they are saved does it ask whether to close them.</li>
+    </ul>
+    <h3>Read and tidy up</h3>
+    <ul>
+      <li>Pick a category to see its links, or choose <em>Tags</em> to see every tag and select one or more. Show links that have any of them, or all of them. Search covers every category; tags narrow what you see.</li>
+      <li><strong>Archive</strong> what you have read. Choose <em>Undo</em>, or press ⌘Z (Ctrl+Z on Windows and Linux) to step back one change at a time. You can also unarchive it later. Undo lasts until you reload the reading list.</li>
+      <li><strong>Delete</strong> removes a link from the list. To get it back later, restore an earlier version of the file (see <a href="#file">Your file</a>).</li>
+      <li><strong>Manage</strong> renames and merges categories and tags. It tells you what will change before you confirm, and you can undo it.</li>
+    </ul>
+
+    <h2 id="elsewhere">3. Another browser or computer</h2>
+    <ol>
+      <li>Open <a href="https://app.traktrak.link/">app.traktrak.link</a> in the other browser.</li>
+      <li>Choose the <em>same</em> service and sign in with the <em>same</em> account.</li>
+      <li>Install the <a href="https://app.traktrak.link/bookmarklet">bookmarklet</a> there too.</li>
+    </ol>
+    <p>You see the same list everywhere. Changes made in one browser appear in the others when you switch back to them or reload.</p>
+    <p>If two browsers save at the same moment, neither change is lost. In the rare case that one browser writes over a change from another, the browser that made the change notices a few seconds later, or the next time you open the list there, and saves it again. It tells you when it does.</p>
+    <p>Each browser, and each browser profile, connects on its own. A private window forgets the connection when you close it.</p>
+
+    <h2 id="file">4. Your file</h2>
+    <ul>
+      <li>Your list is <code>links.json</code> in the TrakTrak folder of your storage. <em>Settings</em> shows which service and account you are connected to, with a link to the folder.</li>
+      <li><strong>Earlier versions:</strong> each service keeps earlier copies of the file. How long depends on the service and your plan.
+        <ul>
+          <li>Google Drive: right-click the file, choose <em>File information</em>, then <em>Manage versions</em>.</li>
+          <li>OneDrive: right-click the file and choose <em>Version history</em>.</li>
+          <li>Dropbox: open the file's menu and choose <em>Version history</em>.</li>
+        </ul>
+      </li>
+      <li><strong>A copy for yourself:</strong> choose <em>Export</em> in Settings, or download <code>links.json</code> from your storage. It is plain JSON, readable without TrakTrak.</li>
+      <li>Don't edit the file by hand while the list is open somewhere. If it stops being a valid reading list, TrakTrak refuses to save over it and shows an error instead.</li>
+      <li>If you delete the file or its folder, the list starts empty again. Restore the file from your storage's trash to get it back.</li>
+    </ul>
+
+    <h2 id="move">5. Move your list</h2>
+    <ul>
+      <li><strong>To another service:</strong> in <em>Settings</em>, choose <em>Export</em> to save your list as a file. Choose <em>Disconnect</em>, connect the other service, open <em>Settings</em> again and choose <em>Import…</em> with that file.</li>
+      <li><strong>From the GitHub version of TrakTrak:</strong> download <code>data/links.json</code> from your repository, then choose <em>Import…</em> in Settings.</li>
+      <li>Import adds the links that are not in your list yet, with their categories, tags, notes and dates. Links already in it are left as they are, so importing the same file twice changes nothing.</li>
+    </ul>
+
+    <h2 id="disconnect">6. Disconnect</h2>
+    <ul>
+      <li><strong>In one browser:</strong> open <em>Settings</em> and choose <em>Disconnect</em>. This browser forgets the connection. With Google Drive and Dropbox, TrakTrak's access is withdrawn too. With OneDrive, Microsoft does not let an app withdraw its own access, so use the next option to do that. Your list stays in your storage.</li>
+      <li><strong>Everywhere at once:</strong> remove TrakTrak in your account. Every browser then asks you to connect again.
+        <ul>
+          <li>Google: <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener noreferrer">Third-party apps and services</a>.</li>
+          <li>Microsoft (personal account): <a href="https://account.live.com/consent/Manage" target="_blank" rel="noopener noreferrer">Apps and services that can access your data</a>. Work or school account: <a href="https://myapps.microsoft.com" target="_blank" rel="noopener noreferrer">My Apps</a>, or ask your administrator.</li>
+          <li>Dropbox: <em>Settings</em>, then <em>Connected apps</em>.</li>
+        </ul>
+      </li>
+      <li>On a shared or lost computer, use the second option.</li>
+    </ul>
+
+    <h2 id="trouble">7. If something goes wrong</h2>
+    <ul>
+      <li><strong>Nothing happens when you choose a service:</strong> the browser may have blocked the window, or it opened behind the reading list. Allow pop-ups for <code>app.traktrak.link</code> and try again.</li>
+      <li><strong>The sign-in window shows a message instead of closing:</strong> read it there. “Not set up on this server” means that service is not available in TrakTrak yet; choose another.</li>
+      <li><strong>“No longer connected”:</strong> access was withdrawn, or you have not used this browser for a long time. Choose the same service to connect again; your list is still there.</li>
+      <li><strong>“… could not be reached”:</strong> check your internet connection, then retry.</li>
+      <li><strong>“… is full”:</strong> free some space in your storage; the list itself is very small.</li>
+      <li><strong>“The list kept changing”:</strong> another browser was saving at the same moment. Try again.</li>
+      <li><strong>“Another browser overwrote a change made here. It is saved again.”:</strong> nothing to do; TrakTrak repaired it.</li>
+      <li><strong>“… could not be saved again”:</strong> a change made here was overwritten in another browser and no longer applies, usually because that link was deleted there. Check the list and make the change again if you still want it.</li>
+      <li><strong>A work or school Microsoft account says it needs admin approval:</strong> your organisation decides which apps you may use. Ask its administrator, or use a personal account.</li>
+      <li><strong>The list is empty in a new browser:</strong> check that you chose the same service and signed in with the same account (Settings shows both).</li>
+    </ul>
+  </main>
+  <footer>
+    <a href="/privacy">Privacy policy</a>
+    <a href="/terms">Terms</a>
+    <a href="/help">Help</a>
+    <a href="https://github.com/julcasans/traktrak">Source code</a>
+    <a href="https://ko-fi.com/julcasans">Support TrakTrak</a>
+    <a href="mailto:support@traktrak.link">support@traktrak.link</a>
+  </footer>
+</div>
+</body>
+</html>

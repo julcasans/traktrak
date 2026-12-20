@@ -21,7 +21,7 @@ for (const folder of ['docs', 'site']) {
 test('docs/_headers allows every connection that a page of the app allows', async () => {
   const header = directives(headersFor(parseHeaders(await read('docs/_headers')), '/')['Content-Security-Policy']);
   const pages = (await readdir(new URL('../docs/', import.meta.url))).filter((f) => /^[^.].*\.html$/.test(f));
-  assert.ok(pages.length >= 5);
+  assert.ok(pages.length >= 4);
   for (const page of pages) {
     const meta = (await read(`docs/${page}`)).match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)?.[1];
     assert.ok(meta, `${page} has its own policy`);
