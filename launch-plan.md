@@ -1,6 +1,6 @@
 # TrakTrak — launch plan (`user-storage-spec.md` §15 step 5)
 
-Status: plan, 2026-12-14. Phases A, B and C done, and D1, by 2026-12-20; D2 is submitted. Next: D3 and D4. Written in English to match the other documents.
+Status: plan, 2026-12-14. Phases A, B and C done, and D1, by 2026-12-20; D2 is submitted; D4 published 2026-12-21. Next: D3 and the public launch. Written in English to match the other documents.
 
 This is the working plan for step 5 (Launch) of `user-storage-spec.md` §15. It is meant to be picked up in a new session: read it, then `user-storage-spec.md`, then start with the first open task. Each task says who does it: **Claude** (code and text in this repository) or **owner** (dashboards, accounts, DNS: things only the owner can do).
 
@@ -87,12 +87,12 @@ Reviews take days: start each as soon as C4 (the public privacy page) is live. T
 - [x] **D1. Google** (`google-drive-spec.md` §4.2, §4.5): verify `traktrak.link` in Search Console (DNS TXT record); Branding: logo, home page `https://traktrak.link`, privacy `https://traktrak.link/privacy`, authorised domain; **Publish app**; submit brand verification. With only `drive.file` there is no security assessment. Done 2026-12-20. The console's "Project contacts" warning (no reachable owners or editors) stayed although the project has two direct owners; it looks like a fault in Google's panel, so do not add more roles for it.
 - [x] **D2. Dropbox** (`dropbox-spec.md` §4.4–4.5): branding (icon, website, privacy URL); **Apply for production**. Development mode allows 50 linked accounts before production is required (then two weeks). Submitted 2026-12-20, with additional users enabled; status "Awaiting review pending app eligibility". Dropbox normally reviews only once 50 accounts are linked, so this stays open until then: watch the *Development users* count in the App Console and the owner's mail. Do not click *Unlink all users*: it disconnects everyone.
 - [x] **D3. Microsoft** (`onedrive-spec.md` §4.5–4.6): branding (logo, home page, terms, privacy); publisher domain `traktrak.link` through the `.well-known` file of A1. Publisher verification (for work and school accounts) needs a Microsoft AI Cloud Partner Program (MPN) ID and an Entra tenant; a personal Microsoft account is not enough. Optional for launch if work accounts can wait.
-- [ ] **D4. Chrome Web Store** (`chrome-web-store.md`): bump `version` in `extension/manifest.json`; `scripts/pack-extension.sh`; upload with the listing texts, privacy answers, privacy URL and the screenshots of A6; add `traktrak.link` as a verified site in the developer account if asked. Once it is published, put the store link on the landing page in place of "on its way to the Chrome Web Store".
+- [x] **D4. Chrome Web Store** (`chrome-web-store.md`): bump `version` in `extension/manifest.json`; `scripts/pack-extension.sh`; upload with the listing texts, privacy answers, privacy URL and the screenshots of A6; add `traktrak.link` as a verified site in the developer account if asked. Once it is published, put the store link on the landing page in place of "on its way to the Chrome Web Store". Published 2026-12-21 as version 2.1.0: `https://chromewebstore.google.com/detail/fbpgpocmfbcgmhkcpecannmoafapehdj`, linked from both landing pages.
 
 ## 7. Launch
 
 - **Soft launch** is possible now (C6 passed 2026-12-20), before D finishes: Dropbox development mode allows up to 50 linked accounts.
-- **Public launch** once D1 is done (2026-12-20), D2 is submitted (2026-12-20) and D4 is published. It does not wait for Dropbox's approval, which normally comes only after 50 linked accounts. D3 can follow.
+- **Public launch** once D1 is done (2026-12-20), D2 is submitted (2026-12-20) and D4 is published (2026-12-21): all three met, so it can go ahead. It does not wait for Dropbox's approval, which normally comes only after 50 linked accounts. D3 can follow.
 - After launch: watch broker logs (Cloudflare) for sign-in and renewal failures in the first days, and the number of linked Dropbox accounts: at 50, approval is needed within two weeks or new users cannot connect.
 
 ## 8. Open, for the owner
