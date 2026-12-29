@@ -3,7 +3,7 @@
 import { tr, trn, trParts } from './i18n.js';
 import { LANGUAGES, chosenLanguage } from './locale.js';
 import { INBOX, categoryLabel, DuplicateError, allTags, cleanTags, findDuplicate, findCategory, normalizeUrl, newId, now, validateData } from './core.js';
-import { PROVIDERS, connect, disconnect } from './auth.js';
+import { client } from './storage.js';
 
 // The donations page (user-storage-spec.md §8). site/index.html has the same address;
 // tests/headers.test.mjs fails if they differ.
@@ -211,14 +211,14 @@ export async function mountAddForm(root, { store, url = '', title = '', note: te
 // One button per storage provider (spec §4.1). Must be clicked: connecting opens a popup.
 export function connectChoices({ onConnected }) {
   const message = status();
-  const buttons = Object.entries(PROVIDERS).map(([provider, { name }]) => h('button', {
+  const buttons = client.providers.map(({ id: provider, name }) => h('button', {
     type: 'button',
     className: 'primary',
     onclick: async () => {
       for (const button of buttons) button.disabled = true;
       say(message, tr('Waiting for {name}… Finish signing in in the window that opened.', { name }));
       try {
-        await connect(provider);
+        await client.connect(provider);
         say(message, tr('Connected to {name}.', { name }));
         onConnected?.(provider);
       } catch (error) {
@@ -253,7 +253,7 @@ export async function mountSettings(root, { store, onChange, onImport, onLanguag
       languagePicker(onLanguage), donation());
     return;
   }
-  const provider = PROVIDERS[store.provider];
+  const provider = store.providers.find(({ id }) => id === store.provider);
   const who = h('p', {}, tr('Connected to {name}.', { name: store.name }));
   const message = status();
   const folder = h('a', { href: '#', target: '_blank', rel: 'noopener noreferrer' }, tr('the TrakTrak folder of your {name}', { name: store.name }));
@@ -262,7 +262,7 @@ export async function mountSettings(root, { store, onChange, onImport, onLanguag
     onclick: async () => {
       disconnectButton.disabled = true;
       say(message, tr('Disconnecting…'));
-      await disconnect(store.provider);
+      await store.disconnect();
       onChange?.();
     },
   }, tr('Disconnect'));

@@ -2,8 +2,7 @@ import { chooseLanguage, dateLocale } from './locale.js';
 import { tr, trn } from './i18n.js';
 import { INBOX, categoryLabel, allTags, matches, normalizeUrl, now } from './core.js';
 import { applyChange } from './changes.js';
-import { connectedStore, CHECK_AFTER } from './store.js';
-import { onConnectionChange } from './auth.js';
+import { client, connectedStore } from './storage.js';
 import { h, field, options, categoryOptions, sortedCategories, categoryPicker, tagInput, status, say, mountSettings, connectChoices, DONATE_URL } from './ui.js';
 import { morphCategory, morphList } from './motion.js';
 import { parseRoute, routeHash, pickCategory, countByCategory, narrowingTags, displayTitle, categoryHue, countByTag, tagHue, matchesTags } from './view.js';
@@ -56,7 +55,6 @@ async function reload() {
     say($('status'), error.message, true);
   }
   render();
-  if (data) checkSoon(0);
   if (!data) $('list').replaceChildren(h('div', { className: 'recover' },
     h('button', { type: 'button', className: 'primary', onclick: reload }, tr('Retry')),
     h('button', { type: 'button', onclick: openSettings }, tr('Open Settings'))));
@@ -98,7 +96,6 @@ function change(description, { output, done = tr('Saved.'), offer, onSaved, onFa
       if (!store) throw new Error(tr('Not connected. Connect your storage in Settings.'));
       let value;
       ({ data, result: value } = await store.save(description));
-      checkSoon();
       onSaved?.(value);
       // A change made in a dialog happens behind it, so there is nothing to watch.
       await (output ? render() : morphList(render));
@@ -119,34 +116,18 @@ function change(description, { output, done = tr('Saved.'), offer, onSaved, onFa
   return result;
 }
 
-// The check after writing (user-storage-spec.md §3.2.1): a little after each write, and after
-// each load, read the file again and save once more any change of this browser that another
-// browser overwrote. It waits for the writes already on their way.
-let checkTimer;
-function checkSoon(delay = CHECK_AFTER) {
-  clearTimeout(checkTimer);
-  checkTimer = setTimeout(() => {
-    const store = connectedStore();
-    if (!store) return;
-    unsaved++;
-    saving = saving.then(async () => {
-      try {
-        const { data: fresh, repaired, failed, next } = await store.check();
-        if (next !== null) checkSoon(next);
-        if (fresh && (repaired.length || failed.length)) {
-          data = fresh;
-          render();
-        }
-        if (failed.length) {
-          notify(tr('A change made here was undone in another browser and could not be saved again: {reason}', { reason: failed[0].message }), { error: true });
-        } else if (repaired.length) {
-          notify(trn(repaired.length, 'Another browser overwrote a change made here. It is saved again.',
-            'Another browser overwrote {n} changes made here. They are saved again.'));
-        }
-      } catch { /* the next load checks again */ }
-    }).finally(() => { unsaved--; });
-  }, delay + 100);
-}
+// A little after each write, and after each load, the client reads the file again and saves once
+// more any change of this browser that another browser overwrote.
+client.watch(({ data: fresh, repaired, failed }) => {
+  data = fresh;
+  render();
+  if (failed.length) {
+    notify(tr('A change made here was undone in another browser and could not be saved again: {reason}', { reason: failed[0].message }), { error: true });
+  } else {
+    notify(trn(repaired.length, 'Another browser overwrote a change made here. It is saved again.',
+      'Another browser overwrote {n} changes made here. They are saved again.'));
+  }
+});
 
 // One write per row at a time; the row shows that it is waiting.
 async function changeRow(id, ...args) {
@@ -808,10 +789,10 @@ window.addEventListener('hashchange', () => {
   showView();
 });
 // Connected or disconnected in another tab.
-onConnectionChange(() => { data = null; reload(); });
+client.onConnectionChange(() => { data = null; reload(); });
 // Pick up links saved from the popup or another browser.
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && !unsaved && !document.querySelector('dialog[open]')) reload();
+  if (!document.hidden && !unsaved && !client.busy && !document.querySelector('dialog[open]')) reload();
 });
 
 $('donate').href = DONATE_URL;

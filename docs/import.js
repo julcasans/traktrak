@@ -3,7 +3,7 @@
 // writing found it in the file (spec.md D12: a failure never loses tabs).
 import { tr, trn } from './i18n.js';
 import { allTags, categoryLabel, newId, now } from './core.js';
-import { connectedStore, CHECK_AFTER } from './store.js';
+import { connectedStore } from './storage.js';
 import { h, tagInput, status, say, connectChoices } from './ui.js';
 import { extensionLink } from './extension.js';
 
@@ -79,8 +79,7 @@ function showForm(store, { items, scope }) {
 // The check after writing (§3.2.1): if another browser overwrote the import meanwhile, it is
 // saved again before any tab is closed.
 async function confirm(store) {
-  await new Promise((resolve) => setTimeout(resolve, CHECK_AFTER + 100));
-  const { failed } = await store.check();
+  const { failed } = await store.confirm();
   if (failed.length) throw new Error(tr('Another browser changed your list at the same time: {reason}', { reason: failed[0].message }));
 }
 
