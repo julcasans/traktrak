@@ -1,6 +1,6 @@
 // The user's list in their own storage: links.json in Google Drive, OneDrive or Dropbox.
-// Connecting, reading, writing and repairing are the work of the package in ownfile/ (a copy: see
-// scripts/update-ownfile.mjs). Here is only what belongs to TrakTrak.
+// Connecting, reading, writing and repairing are the work of the package `ownfile`, which
+// scripts/copy-ownfile.mjs puts in ownfile/ on npm install. Here is only what belongs to TrakTrak.
 //
 // Never change `appId`, `folder`, `file` or `driveFileMark`: they name what the users already have
 // in their browsers and in their storage.

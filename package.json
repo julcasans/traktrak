@@ -1,0 +1,15 @@
+{
+  "name": "traktrak",
+  "private": true,
+  "type": "module",
+  "license": "SEE LICENSE IN LICENSE",
+  "scripts": {
+    "postinstall": "node scripts/copy-ownfile.mjs",
+    "pretest": "node scripts/copy-ownfile.mjs",
+    "dev": "node scripts/dev.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "ownfile": "^0.1.0"
+  }
+}

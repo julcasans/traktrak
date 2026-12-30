@@ -3,6 +3,10 @@
 .dev.vars
 .wrangler/
 dist/
+node_modules/
+
+# Copied from the package on npm install (scripts/copy-ownfile.mjs).
+docs/ownfile/
 
 # Private design notes: kept on this computer, not published.
 *-spec.md

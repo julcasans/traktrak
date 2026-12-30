@@ -1,16 +1,13 @@
-// What TrakTrak asks of the package in docs/ownfile/ (which has its own tests): above all, that the
+// What TrakTrak asks of the package `ownfile` (which has its own tests): above all, that the
 // lists, cookies and connections its users already have keep working.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
-import { readFile, readdir } from 'node:fs/promises';
 import { OPTIONS } from '../docs/storage.js';
 import { createClient } from '../docs/ownfile/index.js';
 import { emptyData, addLink, DuplicateError } from '../docs/core.js';
 import { setLanguage } from '../docs/i18n.js';
 import es from '../docs/es.js';
 
-const root = new URL('../', import.meta.url);
 const memory = (entries = {}) => {
   const map = new Map(Object.entries(entries));
   return { map, getItem: (k) => map.get(k) ?? null, setItem: (k, v) => { map.set(k, v); }, removeItem: (k) => { map.delete(k); } };
@@ -99,13 +96,4 @@ test('the messages of the storage name TrakTrak\'s Settings and speak the page\'
   await assert.rejects(refused.client.load(), /vuelve a conectar en Ajustes/);
   refused.status = 507;
   await assert.rejects(refused.client.load(), /Tu Dropbox está lleno/);
-});
-
-test('the copy of the package is as published: nobody edited it here', async () => {
-  const { files } = JSON.parse(await readFile(new URL('vendor/ownfile/version.json', root), 'utf8'));
-  for (const [path, hash] of Object.entries(files)) {
-    assert.equal(createHash('sha256').update(await readFile(new URL(path, root))).digest('hex'), hash, `${path}: change the package, then run scripts/update-ownfile.mjs`);
-  }
-  const copied = (await readdir(new URL('docs/ownfile/', root), { recursive: true, withFileTypes: true })).filter((e) => e.isFile());
-  assert.equal(copied.length, Object.keys(files).filter((path) => path.startsWith('docs/')).length);
 });
