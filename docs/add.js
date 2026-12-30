@@ -1,5 +1,5 @@
 import { extensionLink } from './extension.js';
-import { connectedStore, CHECK_AFTER } from './store.js';
+import { connectedStore } from './storage.js';
 import { tr } from './i18n.js';
 import { h, mountAddForm, connectChoices } from './ui.js';
 
@@ -8,7 +8,7 @@ const extension = extensionLink(new URLSearchParams(location.search));
 
 // The bookmarklet sends the page after "#", which browsers never send to a server. Bookmarklets
 // installed before 2.1 still use "?". Either way the address is cleared at once and the page kept
-// in this tab only, so signing in without a popup (auth.js) does not send it either.
+// in this tab only, so signing in without a popup does not send it either.
 const KEPT = 'traktrak.page';
 function pageFromAddress() {
   for (const part of [location.hash.slice(1), location.search.slice(1)]) {
@@ -26,9 +26,8 @@ function pageFromAddress() {
 // overwrote the link meanwhile, it is saved again. If the popup is closed first, the next load
 // of the reading list in this browser does it.
 async function checkThenClose(store) {
-  await new Promise((resolve) => setTimeout(resolve, CHECK_AFTER + 100));
   try {
-    const { failed } = await store.check();
+    const { failed } = await store.confirm();
     if (failed.length) {
       root.append(h('p', { className: 'status error', role: 'alert' },
         tr('Another browser changed your list at the same time, and this could not be saved again: {reason}', { reason: failed[0].message })));

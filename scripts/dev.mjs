@@ -1,4 +1,4 @@
-// Local development without installing anything: serves docs/ and runs the token broker
+// Local development, after `npm install`: serves docs/ and runs the token broker
 // (functions/auth) on the same origin, as Cloudflare Pages does.
 //
 //   node scripts/dev.mjs [port] [folder]   (default 8788 and docs, at http://localhost:<port>)
@@ -12,6 +12,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import './copy-ownfile.mjs';
 import { parseHeaders, headersFor } from './headers.mjs';
 import { handle } from '../functions/auth/[[path]].js';
 

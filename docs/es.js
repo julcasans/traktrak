@@ -242,28 +242,7 @@ export default {
   'YouTube playlist {id}': 'Lista de YouTube {id}',
   'YouTube search: {query}': 'Búsqueda en YouTube: {query}',
 
-  // auth.js
-  'In Google Drive, right-click the file, choose File information, then Manage versions.': 'En Google Drive, haz clic derecho en el archivo, elige Información del archivo y luego Gestionar versiones.',
-  'In OneDrive, right-click the file and choose Version history.': 'En OneDrive, haz clic derecho en el archivo y elige Historial de versiones.',
-  'In Dropbox, open the file\'s menu and choose Version history.': 'En Dropbox, abre el menú del archivo y elige Historial de versiones.',
-  'This browser is no longer connected to {name}. Connect it again.': 'Este navegador ya no está conectado a {name}. Vuelve a conectarlo.',
-  'Could not renew access to {name}. Check your connection.': 'No se pudo renovar el acceso a {name}. Comprueba tu conexión.',
-  'Signing in to {name} is not set up on this server.': 'El inicio de sesión en {name} no está configurado en este servidor.',
-  '{name} could not be reached to renew access. Try again in a moment.': 'No se pudo contactar con {name} para renovar el acceso. Inténtalo de nuevo en un momento.',
-  'Could not renew access to {name} (error {status}).': 'No se pudo renovar el acceso a {name} (error {status}).',
-  'The sign-in took too long. Try again.': 'El inicio de sesión tardó demasiado. Inténtalo de nuevo.',
-
-  // store.js
-  '{name} could not be reached. Check your connection.': 'No se pudo contactar con {name}. Comprueba tu conexión.',
+  // storage.js
   '{name} rejected the access. Disconnect and connect again in Settings.': '{name} rechazó el acceso. Desconecta y vuelve a conectar en Ajustes.',
-  '{name} is busy. Try again in a moment.': '{name} está ocupado. Inténtalo de nuevo en un momento.',
-  'Your {name} is full.': 'Tu {name} está lleno.',
-  '{name} error {status}': 'Error {status} de {name}',
-  '{name} could not read {file}: {reason}': '{name} no pudo leer {file}: {reason}',
-  '{name} could not save {file}: {reason}': '{name} no pudo guardar {file}: {reason}',
-  '{name} did not say which version of the file it sent.': '{name} no indicó qué versión del archivo envió.',
-  '{name} did not say which version of the file it has.': '{name} no indicó qué versión del archivo tiene.',
-  'Refusing to write without a valid version of the file.': 'No se escribe sin una versión válida del archivo.',
-  '{file} in your {name} is not valid JSON. Fix it or restore an earlier version there.': '{file} en tu {name} no es un JSON válido. Corrígelo o restaura allí una versión anterior.',
   'Could not save: the list kept changing ({n} attempts). Try again.': 'No se pudo guardar: la lista no dejaba de cambiar ({n} intentos). Inténtalo de nuevo.',
 };
